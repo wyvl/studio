@@ -46,15 +46,15 @@ npm run dev
 
 ### Illustrations
 
-🅭🅯🄏⊜ **CC BY-NC-ND 4.0**
+<img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="CC" height="22"> <img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="BY" height="22"> <img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="NC" height="22"> <img src="https://mirrors.creativecommons.org/presskit/icons/nd.svg" alt="ND" height="22"> **CC BY-NC-ND 4.0**
 
 The original illustrations, drawn in Procreate by Vivian Lee, are licensed under the [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License](https://creativecommons.org/licenses/by-nc-nd/4.0/) (CC BY-NC-ND 4.0).
 
 You may copy and share them in any medium or format, as long as you follow these terms:
 
-- 🅯 **BY (Attribution)**: credit Vivian Lee as the creator.
-- 🄏 **NC (NonCommercial)**: use them only for non-commercial purposes, meaning not mainly for commercial advantage or payment.
-- ⊜ **ND (NoDerivatives)**: share them unchanged. You may not distribute edited, remixed or adapted versions.
+- <img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="BY" height="20"> **BY (Attribution)**: credit Vivian Lee as the creator.
+- <img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="NC" height="20"> **NC (NonCommercial)**: use them only for non-commercial purposes, meaning not mainly for commercial advantage or payment.
+- <img src="https://mirrors.creativecommons.org/presskit/icons/nd.svg" alt="ND" height="20"> **ND (NoDerivatives)**: share them unchanged. You may not distribute edited, remixed or adapted versions.
 
 See the [license deed](https://creativecommons.org/licenses/by-nc-nd/4.0/) for the full terms.
 
