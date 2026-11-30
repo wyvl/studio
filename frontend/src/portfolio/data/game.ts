@@ -10,7 +10,7 @@ export const GAME = {
   line: { width: 1.5, night: "rgb(255 255 255 / 0.35)", day: "rgb(255 255 255 / 0.6)" },
   dot: { r: 15 },
   icon: { size: 41 },
-  slotStep: 13.5,    // deg between dots during play, appended leftward (Figma game3)
+  slotStep: 13.5,    // deg between dots during play; the newest takes the centre, the rest shift left (owner, 2026-12-01)
   finalStep: 16,     // deg, the even spread of the 5 settled dots (owner: roughly even; tune visually)
   lift: 52,          // the icons' track sits this far outside the orbit line: only a jumping dot reaches it
   jump: { height: 72, ms: 560 },
@@ -20,7 +20,9 @@ export const GAME = {
   speed: { visible: 260, hidden: 650 },
   hint: { fine: "< Tap Space to Jump >", coarse: "< Tap to Jump >" },
   labelGap: 30,
-  catchAnim: { absorbMs: 250, slideMs: 350 },
+  // a catch: the icon is absorbed while the new dot bounces in where it was caught (popMs, overshooting to
+  // popOvershoot), then it slides onto the centre slot as the other dots shift one slot left (slideMs)
+  catchAnim: { absorbMs: 250, popMs: 380, popOvershoot: 1.35, slideMs: 380 },
   completion: {
     absorbMs: 250,
     pulseScale: 1.3,
@@ -42,7 +44,6 @@ export const GAME = {
   // game px of extra room above the frame: the day gradient starts at the footer's top, so this lengthens the white →
   // grey blend (owner: smoother) without moving any game element closer to white
   lead: 120,
-  dayInk: "#060E69",
   // Figma text, kept as designed
   licence: "Wedding invitation & Wedding event app Illustrations © 2026 by Vivian Lee is licensed under CC BY-NC-ND 4.0.",
   copyright: "© 2026 by Vivian Lee",
@@ -63,11 +64,11 @@ export type GameIconId = "user" | "search" | "discussion" | "figma" | "github";
 // Travel order (user leads). Labels go to the final slots left → right in this order (Figma game4), whatever order
 // the icons were caught in. Feather icons (MIT; credited in README.md); github is the dock's own icon, reused.
 export const GAME_ICONS: readonly { id: GameIconId; src: string; label: string }[] = [
-  { id: "user", src: "/portfolio/icons/user.svg", label: "< user >" },
+  { id: "user", src: "/portfolio/icons/user.svg", label: "< customer >" },
   { id: "search", src: "/portfolio/icons/search.svg", label: "< explore >" },
-  { id: "discussion", src: "/portfolio/icons/message-circle.svg", label: "< discussion >" },
+  { id: "discussion", src: "/portfolio/icons/message-circle.svg", label: "< define >" },
   { id: "figma", src: "/portfolio/icons/figma.svg", label: "< design >" },
-  { id: "github", src: "/portfolio/icons/github.svg", label: "< code >" },
+  { id: "github", src: "/portfolio/icons/github.svg", label: "< engineer >" },
 ];
 
 // The CC licence badges (white for now; the owner will review)

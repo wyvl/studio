@@ -79,7 +79,6 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
   const { phase, announce } = useOrbitGame(els, { xMin, xMax, k }, reduced);
 
   const height = (GAME.lead + frame.h) * s + pad;
-  const ink = day ? GAME.dayInk : "#FFFFFF";
   const background = day ? dayBackground(s) : undefined;
   const textBlock = (y: number, size: number, extra?: CSSProperties): CSSProperties => ({
     position: "absolute",
@@ -98,8 +97,8 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
   return (
     <footer aria-label="Footer" className="relative overflow-hidden select-none" style={{ height, background }}>
       <p className="sr-only">
-        A small game: press Space or tap to make the dots jump and catch the five icons orbiting the line: user, explore,
-        discussion, design and code.
+        A small game: press Space or tap to make the dots jump and catch the five icons orbiting the line: customer, explore,
+        define, design and engineer.
       </p>
       <p aria-live="polite" className="sr-only">
         {announce}
@@ -143,7 +142,7 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
           />
         </svg>
 
-        {/* the "vivian" wordmark (from the 180 × 180 favicon), in the ink */}
+        {/* the "vivian" wordmark (from the 180 × 180 favicon), white */}
         <span
           className="absolute"
           style={{
@@ -151,12 +150,12 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
             top: GAME.logo.y,
             width: GAME.logo.w,
             height: GAME.logo.h,
-            backgroundColor: ink,
+            backgroundColor: "#FFFFFF",   // white in both themes (owner, 2026-12-01)
             mask: `url(${GAME.logo.src}) center / contain no-repeat`,
             WebkitMask: `url(${GAME.logo.src}) center / contain no-repeat`,
           }}
         />
-        <span className="whitespace-nowrap" style={{ ...textBlock(GAME.copyrightY, fontPx(12, 10, s)), color: ink }}>
+        <span className="whitespace-nowrap text-white" style={textBlock(GAME.copyrightY, fontPx(12, 10, s))}>
           {GAME.copyright}
         </span>
 

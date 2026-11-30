@@ -163,7 +163,8 @@ export const EXPRESSION_TIMING = {
   releaseHappyMs: 400,    // the squint after a drop
 } as const;
 // After idleMs with no activity, roll `chance` every idleMs to fall asleep; asleep, breathe (± amp of the height).
-export const SLEEP = { idleMs: 3000, chance: 0.4, enterSec: 0.6, wakeSec: 0.25, breathe: { amp: 0.02, periodSec: 3.2 } } as const;
+// It sleeps at most maxMs (owner, 2026-12-01: 2 s), then wakes on its own and looks around again.
+export const SLEEP = { idleMs: 3000, maxMs: 2000, chance: 0.4, enterSec: 0.6, wakeSec: 0.25, breathe: { amp: 0.02, periodSec: 3.2 } } as const;
 export const ASLEEP_GAZE_DY = 0.15;   // asleep, the eyes sit this share of ORB.ry low
 export const MOOD_SPRING = { stiffness: 300, damping: 24 } as const;
 

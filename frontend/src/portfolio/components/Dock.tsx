@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type Ref } from "react";
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type Ref } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 import SiteLink from "../../shared/site/components/SiteLink";
 import { cx } from "../../shared/site/components/cx";
@@ -10,6 +10,7 @@ import { RESUME_PATH, type PortfolioVariant } from "../../shared/site/routes";
 import RefractionFilter from "./GlassRefraction";
 import { useBendsBackdrop, useElementSize } from "../hooks/useGlassRefraction";
 import useDesk from "../hooks/useDesk";
+import { playSound } from "../utils/sound";
 
 type DockProps = {
   ref?: Ref<HTMLElement>;
@@ -147,6 +148,10 @@ function DockLink({ item, variant, isActive, onEngage, newTab, reduced, scrollTo
       orbitRef.current?.endElement();
     } catch { /* no SMIL */ }
   };
+  const engageClick = () => {
+    onEngage();
+    playSound("dockClick");
+  };
   const props = {
     "aria-label": item.label,
     "aria-current": isActive ? ("location" as const) : undefined,
@@ -154,9 +159,10 @@ function DockLink({ item, variant, isActive, onEngage, newTab, reduced, scrollTo
     "data-hover": kind,
     className:
       "relative grid size-full place-items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--dock-ink)",
-    onPointerEnter: () => {
+    onPointerEnter: (e: PointerEvent<HTMLElement>) => {
       onEngage();
       startOrbit();
+      if (e.pointerType === "mouse") playSound("dockHover");   // a tap's synthetic enter is the click's job
     },
     onPointerLeave: stopOrbit,
     onFocus: () => {
@@ -188,6 +194,7 @@ function DockLink({ item, variant, isActive, onEngage, newTab, reduced, scrollTo
     // Same-page sections: scroll there (smooth via the portfolio's scroll-behavior) without adding a #hash.
     const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
       onEngage();
+      playSound("dockClick");
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       const top = scrollTo?.();
@@ -198,10 +205,10 @@ function DockLink({ item, variant, isActive, onEngage, newTab, reduced, scrollTo
   }
   if ("href" in item) {
     return (
-      <a href={item.href} target={newTab ? "_blank" : undefined} rel="noopener noreferrer" {...props} onClick={onEngage}>{icon}</a>
+      <a href={item.href} target={newTab ? "_blank" : undefined} rel="noopener noreferrer" {...props} onClick={engageClick}>{icon}</a>
     );
   }
   return (
-    <SiteLink href={RESUME_PATH[variant]} target={newTab ? "_blank" : undefined} {...props} onClick={onEngage}>{icon}</SiteLink>
+    <SiteLink href={RESUME_PATH[variant]} target={newTab ? "_blank" : undefined} {...props} onClick={engageClick}>{icon}</SiteLink>
   );
 }

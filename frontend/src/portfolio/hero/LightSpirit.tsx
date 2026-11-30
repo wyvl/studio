@@ -121,11 +121,20 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
       if (e === "asleep") return { x: 0, y: ASLEEP_GAZE_DY * ORB.ry };
       return null;
     };
-    const unsubExpr = expression.on("change", () => {
+    let timer = 0;
+    let holdUntil = 0;
+    let prevExpr = expression.get();
+    const unsubExpr = expression.on("change", (e) => {
+      const woke = prevExpr === "asleep" && e !== "asleep";
+      prevExpr = e;
       const f = fixedGaze();
       if (f) {
         gazeTargetX.set(f.x);
         gazeTargetY.set(f.y);
+      } else if (woke) {
+        // just woke up: look around straight away (wander keeps glancing until the pointer moves)
+        window.clearTimeout(timer);
+        wander();
       }
     });
     const shown = () => scroll?.visibility?.get() !== "hidden";
@@ -150,8 +159,6 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
     };
 
     // Glance somewhere random inside the orb, then again every WANDER.minMs … maxMs.
-    let timer = 0;
-    let holdUntil = 0;
     const wander = () => {
       if (performance.now() > holdUntil && !fixedGaze()) {
         const angle = Math.random() * Math.PI * 2;

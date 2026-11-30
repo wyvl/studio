@@ -18,19 +18,30 @@ export type OrbitGameEls = {
 
 type View = { xMin: number; xMax: number; k: number };   // visible game-px x range; k: element size factor
 
-type Dot = { k: number; addedAt: number; from: Pt | null };
+// k: slot (0 = the centre, rising leftward); prevK / movedAt: the shift from the previous slot
+type Dot = { k: number; prevK: number; movedAt: number; addedAt: number; from: Pt | null };
 
 const N = GAME_ICONS.length;
 const E = GAME.ellipse;
 const TRACK_E = { ...E, rx: E.rx + GAME.lift, ry: E.ry + GAME.lift };
 const C = GAME.completion;
 
-const playAngle = (k: number) => -deg(k * GAME.slotStep);           // during play: appended leftward
+const playAngle = (k: number) => -deg(k * GAME.slotStep);           // during play: slot 0 at the centre, then leftward
+const A = GAME.catchAnim;
+const newDotMs = A.popMs + A.slideMs;   // a new dot's pop + slide; it can't catch until it lands
+
+// The bounce-in: 0 → popOvershoot → 1 over popMs (a quick rise, then a damped settle).
+function popScale(t: number): number {
+  if (t >= 1) return 1;
+  if (t < 0.45) return A.popOvershoot * easeOut(t / 0.45);
+  const u = (t - 0.45) / 0.55;
+  return 1 + (A.popOvershoot - 1) * Math.exp(-4 * u) * Math.cos(1.5 * Math.PI * u);
+}
 const finalAngle = (j: number) => deg((j - (N - 1) / 2) * GAME.finalStep);   // j = 0 leftmost
 
 // The footer orbit game's loop (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md, F4).
 // Space / tap / click makes every dot jump together; an icon riding the lifted track is caught when an airborne dot
-// touches it. Catches 1–4 add a dot (leftward); the 5th runs the completion: the dots spread evenly, jump once, and
+// touches it. Catches 1–4 add a dot (it bounces in, takes the centre, and the others shift left); the 5th runs the completion: the dots spread evenly, jump once, and
 // the labels float in. No replay; the finished state lasts for the page view (React state only).
 // Each frame writes transforms through refs (no React render per frame). The loop runs only while the stage is on
 // screen and the tab is visible. Reduced motion: the finished state, static, with no listeners or loop.
@@ -53,7 +64,7 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
     caughtAt: new Array<number>(N).fill(-1),
     caughtPos: new Array<Pt | null>(N).fill(null),
     seen: new Array<boolean>(N).fill(false),
-    dots: [{ k: 0, addedAt: -Infinity, from: null }] as Dot[],
+    dots: [{ k: 0, prevK: 0, movedAt: -Infinity, addedAt: -Infinity, from: null }] as Dot[],
     completeAt: 0,     // L: when the 5th catch's jump has landed
     pulseAt: -Infinity,
     pulseDot: 0,
@@ -132,24 +143,26 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
           el.style.opacity = "0";
           continue;
         }
-        let theta = playAngle(dot.k);
+        const shift = easeInOut(clamp01((now - dot.movedAt) / A.slideMs));
+        const base = playAngle(dot.prevK) + (playAngle(dot.k) - playAngle(dot.prevK)) * shift;
+        let theta = base;
         if (finished) {
           const j = N - 1 - dot.k;
           const t = easeInOut(clamp01((now - L - j * C.settleStaggerMs) / C.settleMs));
-          theta = playAngle(dot.k) + (finalAngle(j) - playAngle(dot.k)) * t;
+          theta = base + (finalAngle(j) - base) * t;
         }
         let p = liftedAt(E, theta, h);
         const age = now - dot.addedAt;
-        const slideFrom = GAME.catchAnim.absorbMs;
-        if (dot.from && age < slideFrom + GAME.catchAnim.slideMs) {
-          const t = easeOut(clamp01((age - slideFrom) / GAME.catchAnim.slideMs));
+        if (dot.from && age < newDotMs) {
+          // bounce in where it was caught, then slide onto the centre slot
+          const t = easeInOut(clamp01((age - A.popMs) / A.slideMs));
           p = { x: dot.from.x + (p.x - dot.from.x) * t, y: dot.from.y + (p.y - dot.from.y) * t };
         }
         positions[d] = p;
         let scale = 1;
         const pa = (now - s.pulseAt) / C.absorbMs;
         if (d === s.pulseDot && pa >= 0 && pa < 1) scale = 1 + (C.pulseScale - 1) * Math.sin(Math.PI * pa);
-        if (dot.from && age < slideFrom) scale *= clamp01(age / slideFrom);
+        if (dot.from && age < A.popMs) scale *= popScale(clamp01(age / A.popMs));
         const breathe =
           s.phase === "idle" && !reduced
             ? GAME.idleBreathe.min + (1 - GAME.idleBreathe.min) * (0.5 + 0.5 * Math.cos((2 * Math.PI * realMs) / 1000 / GAME.idleBreathe.periodSec))
@@ -197,7 +210,14 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
       const n = s.caught.length;
       playSound("gameCatch", { rate: SOUND.catchRates[Math.min(n, SOUND.catchRates.length) - 1] });
       if (n < N) {
-        s.dots.push({ k: n, addedAt: s.now, from: at });
+        // the new dot takes the centre; the others shift one slot left as it slides in
+        const shiftAt = s.now + A.popMs;
+        for (const d of s.dots) {
+          d.prevK = d.k;
+          d.k += 1;
+          d.movedAt = shiftAt;
+        }
+        s.dots.push({ k: 0, prevK: 0, movedAt: -Infinity, addedAt: s.now, from: at });
         setAnnounce(`Caught ${GAME_ICONS[i].id}, ${n} of ${N}`);
         return;
       }
@@ -224,7 +244,7 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
           for (let d = 0; d < s.dots.length; d++) {
             const q = positions[d];
             const dot = s.dots[d];
-            if (!q || (dot.from && s.now - dot.addedAt < GAME.catchAnim.absorbMs + GAME.catchAnim.slideMs)) continue;
+            if (!q || (dot.from && s.now - dot.addedAt < newDotMs)) continue;
             if (Math.hypot(p.x - q.x, p.y - q.y) < GAME.catchRadius * k) {
               catchIcon(i, d, p);
               break;
@@ -269,7 +289,7 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
     if (reduced) {
       const s = g.current;
       s.phase = "done";
-      s.dots = Array.from({ length: N }, (_, k) => ({ k, addedAt: -Infinity, from: null }));
+      s.dots = Array.from({ length: N }, (_, k) => ({ k, prevK: k, movedAt: -Infinity, addedAt: -Infinity, from: null }));
       s.completeAt = -1e9;
       draw(0);
       return;

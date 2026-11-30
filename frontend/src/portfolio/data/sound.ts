@@ -4,22 +4,27 @@
 // 16-bit WAVs: tiny, playable everywhere, and free of the leading encoder silence AAC / MP3 add to 10ms clicks.
 // Sources: type-1 ← click_001, type-2 ← select_002, type-3 ← select_007 (fuller 26–46ms key clicks), game-jump ← switch_006, game-catch ← glass_001,
 // game-complete ← confirmation_004, game-appear ← select_001 (picked by measurement; swap by ear).
+// dock-hover, dock-click and card-land are synthesised placeholders (generated sine + noise, no licence); swap by ear.
 // A clip that is missing or fails to decode is skipped silently (one console warning), so a cue whose file
 // hasn't been added yet simply plays nothing.
 export const SOUNDS = {
   type: ["/portfolio/sounds/type-1.wav", "/portfolio/sounds/type-2.wav", "/portfolio/sounds/type-3.wav"],
   slideIn: ["/portfolio/sounds/slide-in.mp3"],
+  imageSlide: ["/portfolio/sounds/slide-in.mp3"],   // the same whoosh, much quieter: a case study's side images
   orbit: ["/portfolio/sounds/orbit.mp3"],
   gameJump: ["/portfolio/sounds/game-jump.wav"],
   gameCatch: ["/portfolio/sounds/game-catch.wav"],
   gameComplete: ["/portfolio/sounds/game-complete.wav"],
   gameAppear: ["/portfolio/sounds/game-appear.wav"],
+  dockHover: ["/portfolio/sounds/dock-hover.wav"],
+  dockClick: ["/portfolio/sounds/dock-click.wav"],
+  cardLand: ["/portfolio/sounds/card-land.wav"],
 } as const;
 
 export type SoundId = keyof typeof SOUNDS;
 export type CueId = Exclude<SoundId, "orbit">;
 
-// gain: per cue; rate: random playback-rate range; voices: max concurrent plays (the oldest is cut with a short fade);
+// gain: per cue; rate: random playback-rate range (pan, −1 left … 1 right, is per play); voices: max concurrent plays (the oldest is cut with a short fade);
 // minIntervalMs: plays closer together than this are dropped.
 export type CueConfig = { gain: number; rate?: readonly [number, number]; voices: number; minIntervalMs: number };
 
@@ -27,14 +32,21 @@ export const SOUND = {
   defaultOn: true,   // owner: on by default (after the first gesture); reduced motion doesn't change it
   master: 0.8,
   cues: {
-    type: { gain: 0.7, rate: [0.92, 1.08], voices: 4, minIntervalMs: 0 },
-    slideIn: { gain: 6, voices: 1, minIntervalMs: 0 },   // the owner's file peaks at −22 dBFS; this brings it level with the rest
-    gameJump: { gain: 0.25, voices: 1, minIntervalMs: 80 },
-    gameCatch: { gain: 0.35, voices: 2, minIntervalMs: 0 },
-    gameComplete: { gain: 0.4, voices: 1, minIntervalMs: 0 },
-    gameAppear: { gain: 0.1, voices: 1, minIntervalMs: 150 },
+    // owner, 2026-12-01: typing, the folder slide and the card landings were too loud (cut several times)
+    type: { gain: 0.06, rate: [0.92, 1.08], voices: 4, minIntervalMs: 0 },
+    slideIn: { gain: 0.45, voices: 1, minIntervalMs: 0 },   // the owner's file peaks at −22 dBFS (quieter than the rest)
+    imageSlide: { gain: 0.1, rate: [0.94, 1.06], voices: 2, minIntervalMs: 250 },   // a side image sliding in (not the case study itself)
+    dockHover: { gain: 0.08, rate: [0.96, 1.04], voices: 2, minIntervalMs: 60 },
+    dockClick: { gain: 0.2, voices: 1, minIntervalMs: 0 },
+    cardLand: { gain: 0.03, voices: 4, minIntervalMs: 0 },   // each spilled card landing; pitch from cardLandRates
+    // game cues (owner, 2026-12-01: too loud; roughly halved)
+    gameJump: { gain: 0.12, voices: 1, minIntervalMs: 80 },
+    gameCatch: { gain: 0.18, voices: 2, minIntervalMs: 0 },
+    gameComplete: { gain: 0.2, voices: 1, minIntervalMs: 0 },
+    gameAppear: { gain: 0.05, voices: 1, minIntervalMs: 150 },
   } satisfies Record<CueId, CueConfig>,
   catchRates: [1, 1.12, 1.26, 1.41, 1.5],   // game-catch per catch: whole-tone steps up
+  cardLandRates: [1, 1.122, 1.26, 1.498, 1.682],   // card-land per card (FOLDER_CARDS order): a major-pentatonic run up
   cutFadeSec: 0.015,
   toggleFadeSec: 0.12,
   storageKey: "portfolio-sound",
@@ -44,20 +56,24 @@ export const SOUND = {
 // Speeds are |Δ(nx, ny)| per second on the smoothed −1…1 pointer; the on/off thresholds and hold times are the
 // hysteresis + debounce. Check the loop seam by ear; adjust trimSec (mp3 encoder padding) if it clicks.
 export const ORBIT_GATE = {
-  gain: 0.3,
+  gain: 0.06,   // owner, 2026-12-01: too loud at the centre (cut several times)
   onSpeed: 0.15,
   onHoldMs: 80,
   offSpeed: 0.05,
   offHoldMs: 250,
   fadeInSec: 0.35,
-  fadeOutSec: 0.6,
+  fadeOutSec: 1.2,
+  // Distance level (owner, 2026-12-01): loudest with the cursor at the stage centre, quieter as it moves away.
+  // r = |(nx, ny)| (0 = centre, ~1 = edge); level = 1 at r ≤ near, easing down to `min` at r ≥ far.
+  distance: { near: 0.1, far: 1, min: 0.15, smoothSec: 0.12 },
   stopAfterSec: 2,
   trimSec: 0.05,
 } as const;
 
 // The on/off button (top-left, in the style of the wedding invitation's music player; on/off only).
 export const SOUND_TOGGLE = {
-  size: 40,
+  size: 26,   // owner, 2026-12-01: smaller (was 40)
+  // hidden until the visitor's first click / tap / key on the page (owner, 2026-12-01), then slides in from the left
   strokeWidth: 1.25,
   slideX: -40,
   durationSec: 0.5,

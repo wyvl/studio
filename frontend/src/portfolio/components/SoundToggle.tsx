@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Volume2, VolumeX } from "lucide-react";
 import { SOUND_TOGGLE } from "../data/sound";
@@ -15,11 +16,14 @@ const transition = { duration: SOUND_TOGGLE.durationSec };
 // Sound on/off, top-left: the look and slide of the wedding invitation's music player, re-implemented (on/off only).
 // Below 1024px the compact dock starts at the top and covers this corner, so the button shows only while the dock
 // is docked at the bottom, and slides out again when it returns to the top (owner, 2026-12-01).
+// It stays hidden until the visitor's first click / tap / key press on the page (the gesture that unlocks audio;
+// owner, 2026-12-01), then slides in from the left and follows the rules above.
 // Reduced motion: MotionConfig (RedesignTop) drops the slide and keeps the fade.
 export default function SoundToggle({ theme, docked }: SoundToggleProps) {
   const desk = useDesk();
   const on = useSoundEnabled();
-  const visible = desk || docked;
+  const interacted = useHasInteracted();
+  const visible = interacted && (desk || docked);
   const Icon = on ? Volume2 : VolumeX;
 
   return (
@@ -57,4 +61,17 @@ export default function SoundToggle({ theme, docked }: SoundToggleProps) {
       </AnimatePresence>
     </div>
   );
+}
+
+// true once the visitor has clicked, tapped or pressed a key anywhere on the page (and stays true for the page view)
+function useHasInteracted(): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (done) return;
+    const events = ["pointerdown", "keydown"] as const;
+    const on = () => setDone(true);
+    events.forEach((e) => window.addEventListener(e, on, { capture: true, passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, on, true));
+  }, [done]);
+  return done;
 }

@@ -21,7 +21,8 @@ export type LightSpiritMood = {
 
 // The light spirit's expressions (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md).
 // Priority, high → low: held, happy (after engage / a drop), asleep, looking (the pointer moved recently), neutral.
-// Asleep: after SLEEP.idleMs with no activity it rolls SLEEP.chance every idleMs; any activity wakes it.
+// Asleep: after SLEEP.idleMs with no activity it rolls SLEEP.chance every idleMs; any activity wakes it, and it
+// wakes on its own after SLEEP.maxMs.
 // Lives in RedesignTop so the dock, the hero and the companion share one mood source without a global store.
 // Reduced motion: only neutral and held, set instantly; no sleep, no breathing, no blinks.
 export default function useLightSpiritMood(): LightSpiritMood {
@@ -62,6 +63,7 @@ export default function useLightSpiritMood(): LightSpiritMood {
     lastActivityAt: 0,
     nextRollAt: 0,
     asleep: false,
+    asleepAt: 0,
     held: false,
   });
 
@@ -100,7 +102,16 @@ export default function useLightSpiritMood(): LightSpiritMood {
     }
     if (!s.held && !s.asleep && now - s.lastActivityAt >= SLEEP.idleMs && now >= s.nextRollAt) {
       s.nextRollAt = now + SLEEP.idleMs;
-      if (Math.random() < SLEEP.chance) s.asleep = true;
+      if (Math.random() < SLEEP.chance) {
+        s.asleep = true;
+        s.asleepAt = now;
+      }
+    }
+    // a short nap: wake on its own after maxMs (LightSpirit then glances around), and start the idle count again
+    if (s.asleep && now - s.asleepAt >= SLEEP.maxMs) {
+      s.asleep = false;
+      s.lastActivityAt = now;
+      s.nextRollAt = now + SLEEP.idleMs;
     }
     if (s.held) apply("held");
     else if (now < s.happyUntil) apply("happy");

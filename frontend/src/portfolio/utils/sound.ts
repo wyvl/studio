@@ -116,7 +116,7 @@ function stopVoice(v: Voice, c: AudioContext) {
   }
 }
 
-export function playSound(id: CueId, opts: { rate?: number } = {}) {
+export function playSound(id: CueId, opts: { rate?: number; pan?: number } = {}) {
   if (!ctx || !master || !enabled || ctx.state !== "running") return;
   const list = buffers.get(id);
   if (!list) return;   // not decoded yet (or the file isn't there): dropped
@@ -135,7 +135,11 @@ export function playSound(id: CueId, opts: { rate?: number } = {}) {
   src.playbackRate.value = opts.rate ?? (range ? range[0] + Math.random() * (range[1] - range[0]) : 1);
   const gain = ctx.createGain();
   gain.gain.value = cfg.gain;
-  src.connect(gain).connect(master);
+  if (opts.pan && typeof ctx.createStereoPanner === "function") {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = Math.max(-1, Math.min(1, opts.pan));
+    src.connect(gain).connect(panner).connect(master);
+  } else src.connect(gain).connect(master);
   src.start(t);
   active.push({ src, gain, endsAt: t + src.buffer.duration / src.playbackRate.value });
   voices.set(id, active);
@@ -149,9 +153,18 @@ const loopState = {
   startedAt: 0,      // ctx time the current source started
   offset: 0,         // buffer offset it started from
   playhead: ORBIT_GATE.trimSec as number,   // where to resume after a stop
+  level: null as GainNode | null,   // the distance level (setLoopLevel), after the gate's fade gain
   stopTimer: 0,
   on: false,
 };
+
+// The orbit loop's distance level, 0…1 (smoothed); applied on its own node so it never fights the gate's fades.
+export function setLoopLevel(id: "orbit", level: number) {
+  void id;
+  const s = loopState;
+  if (!ctx || !s.level) return;
+  s.level.gain.setTargetAtTime(Math.max(0, Math.min(1, level)), ctx.currentTime, ORBIT_GATE.distance.smoothSec);
+}
 
 function stopLoopSource() {
   const s = loopState;
@@ -180,7 +193,8 @@ export function setLoop(id: "orbit", on: boolean) {
   if (!s.gain) {
     s.gain = ctx.createGain();
     s.gain.gain.value = 0;
-    s.gain.connect(master);
+    s.level = ctx.createGain();
+    s.gain.connect(s.level).connect(master);
   }
   window.clearTimeout(s.stopTimer);
   const g = s.gain.gain;

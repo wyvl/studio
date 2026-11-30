@@ -8,6 +8,7 @@ import {
 } from "../utils/choreographyMath";
 import { COMPANION, REDUCED_CROSSFADE_MS, SEQ_FIT, SEQ_K, WORD, WORD_FONT } from "../data/scroll";
 import { FOLDER, FOLDER_CARDS, FOLDER_OPEN, SPILL, type FolderCardId } from "../data/folder";
+import { SOUND } from "../data/sound";
 import { playSound } from "../utils/sound";
 
 const RISE_REARM = 0.05;   // pp below K3 that re-arms the folder-rise sound
@@ -279,6 +280,17 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
       riseArmed.current = false;
       if (!reducedMV.get()) playSound("slideIn");
     }
+  });
+  // each spilled card landing in its slot (its progress reaching 1 going down): card-land, once per landing;
+  // re-armed when it lifts off again (scrolling back up)
+  const landedRef = useRef<boolean[]>(FOLDER_CARDS.map(() => false));
+  useMotionValueEvent(sp, "change", (v) => {
+    FOLDER_CARDS.forEach((_, i) => {
+      const landed = cardT(v, i) >= 1;
+      if (landed === landedRef.current[i]) return;
+      landedRef.current[i] = landed;
+      if (landed && !reducedMV.get()) playSound("cardLand", { rate: SOUND.cardLandRates[i % SOUND.cardLandRates.length] });
+    });
   });
   // reduced motion: no fall; the folder cards and the landed links crossfade at SPILL.reducedAt (and back)
   const spilledRef = useRef(false);

@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { playSound } from "../utils/sound";
 import Screenshot from "./Screenshot";
 import { satellitePlacement } from "./satelliteGeometry";
 import { cx } from "../../shared/site/components/cx";
@@ -25,6 +26,12 @@ function SatelliteItem({ sat }: { sat: Satellite }) {
   const ref = useRef<HTMLDivElement>(null);
   const { left, top, height } = satellitePlacement(sat);
   const shown = useSatelliteMotion(ref, sat.depth ?? 1);
+  // the slide-in whoosh, quieter, panned to the side it slides in from
+  useEffect(() => {
+    if (shown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      playSound("imageSlide", { pan: sat.side === "left" ? -0.6 : 0.6 });
+    }
+  }, [shown, sat.side]);
   return (
     <div ref={ref} className="absolute z-1" style={{ left, top, width: sat.w, height }}>
       <div className={cx("sat-reveal", shown && "in")} data-side={sat.side}>
