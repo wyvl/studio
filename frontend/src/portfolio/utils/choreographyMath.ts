@@ -2,11 +2,11 @@
 // intro → portfolio sequence (usePortfolioSequence, docs/designs/2026-11-27-intro-to-portfolio-scroll-transition.md).
 // No React, no DOM: every function is a pure function of its inputs, so scrolling back retraces the same path.
 import {
-  COMPANION, DIVIDER, POINTER, RELOCATE_ARC, SEQ_COMPANION, SEQ_FIT, SEQ_K, PHONE_COMPANION, SPIRIT_SHRUNK, WORD,
+  COMPANION, DIVIDER, POINTER, RELOCATE_ARC, REST_BAND, SEQ_COMPANION, SEQ_FIT, SEQ_K, PHONE_COMPANION, SPIRIT_SHRUNK, WORD,
   HEADLINE_SHIFT,
 } from "../data/scroll";
 import {
-  BELIEF_SLOTS, CLOUD, FOLDER, FOLDER_ASSEMBLY, FOLDER_CARDS, FOLDER_SPACING, FOLDER_WIDTH_VW, SPILL, type FolderCard, type FolderCardId,
+  BELIEF_SLOTS, CLOUD, FOLDER, FOLDER_ASSEMBLY, FOLDER_CARDS, FOLDER_OPEN, FOLDER_SPACING, FOLDER_WIDTH_VW, SPILL, type FolderCard, type FolderCardId,
 } from "../data/folder";
 import { WEB_FRAME } from "../data/frames";
 
@@ -69,7 +69,45 @@ export function onScreen(g: Geom, b: { left: number; top: number; width: number;
   return { x: g.stage.left + b.left * g.s, y: g.stage.top + b.top * g.s, w: b.width * g.s, h: b.height * g.s };
 }
 
+// The allowed top-left range for a resting box of size `box`: above phone width the 10%–90% band of the viewport
+// (REST_BAND; centred if the band is narrower than the box), on phones the gutter and safe areas.
+export type BandGeom = Pick<Geom, "vw" | "vh" | "safe" | "phone">;
+export function restBand(g: BandGeom, box: { w: number; h: number }) {
+  if (g.phone) {
+    return {
+      minX: COMPANION.gutter + g.safe.left,
+      maxX: g.vw - COMPANION.gutter - g.safe.right - box.w,
+      minY: COMPANION.gutter + g.safe.top,
+      maxY: g.vh - COMPANION.gutter - box.h,
+    };
+  }
+  const e = REST_BAND.edge;
+  const axis = (len: number, size: number) => {
+    const lo = Math.max(e * len, 0);
+    const hi = (1 - e) * len - size;
+    return hi >= lo ? [lo, hi] : [(len - size) / 2, (len - size) / 2];
+  };
+  const [minX, maxX] = axis(g.vw, box.w);
+  const [minY, maxY] = axis(g.vh, box.h);
+  return { minX: Math.max(minX, g.safe.left), maxX, minY: Math.max(minY, g.safe.top), maxY };
+}
+
+// A box's centre, moved the least so that the whole box rests inside restBand (above phone width only).
+export function clampToRestBand(c: Point, box: { w: number; h: number }, g: BandGeom): Point {
+  if (g.phone) return c;
+  const b = restBand(g, box);
+  return {
+    x: clamp(c.x - box.w / 2, b.minX, Math.max(b.minX, b.maxX)) + box.w / 2,
+    y: clamp(c.y - box.h / 2, b.minY, Math.max(b.minY, b.maxY)) + box.h / 2,
+  };
+}
+const bandBox = (b: Box, g: Geom): Box => {
+  const c = clampToRestBand({ x: b.x + b.w / 2, y: b.y + b.h / 2 }, b, g);
+  return { ...b, x: c.x - b.w / 2, y: c.y - b.h / 2 };
+};
+
 // Where the companion settles above the bottom dock: left-aligned with the stage, or on phones at the right edge.
+// Above phone width it is kept inside the 10% edge band.
 export function guideBox(g: Geom): Box {
   const w = Math.max(SPIRIT_SHRUNK.width * g.s, COMPANION.minWidth);
   const h = (w * SPIRIT_SHRUNK.height) / SPIRIT_SHRUNK.width;
@@ -77,7 +115,7 @@ export function guideBox(g: Geom): Box {
   const x = g.phone
     ? g.vw - COMPANION.gutter - g.safe.right - w
     : Math.max(g.stage.left, COMPANION.gutter + g.safe.left);
-  return { x, y: Math.max(bottom - h, COMPANION.gutter), w, h };
+  return bandBox({ x, y: Math.max(bottom - h, COMPANION.gutter), w, h }, g);
 }
 
 // The arc's control point: off the chord's midpoint, perpendicular to it, clamped so the box stays on screen.
@@ -86,10 +124,11 @@ export function control(g: Geom, a: Point, b: Point, guide: Box): Point {
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
   const off = RELOCATE_ARC.bulge * len;
-  return {
+  const ctl = {
     x: clamp((a.x + b.x) / 2 + (dy / len) * off, COMPANION.gutter + guide.w / 2, g.vw - COMPANION.gutter - guide.w / 2),
     y: clamp((a.y + b.y) / 2 + (-dx / len) * off, COMPANION.gutter + guide.h / 2, g.vh - g.dockBottom - g.dockH - guide.h / 2),
   };
+  return clampToRestBand(ctl, guide, g);
 }
 
 // ---------- Intro → portfolio sequence ----------
@@ -240,7 +279,7 @@ export function restSpot(sg: SceneGeom, g: Geom): { box: Box; m: number } {
   }
   const x = sg.desk ? guide.x : COMPANION.gutter + g.safe.left;
   const y = Math.max(sg.headlinePinnedTop + SEQ_COMPANION.restDy * sg.s, COMPANION.gutter + g.safe.top);
-  return { box: { ...guide, x, y }, m: 0 };
+  return { box: bandBox({ ...guide, x, y }, g), m: 0 };
 }
 
 export function arc(g: Geom, guide: Box, a: Point, b: Point, t: number): Point {
@@ -283,15 +322,16 @@ export function companionAt(pp: number, sg: SceneGeom, g: Geom): CompanionTarget
   const v = (p: Point): Point => ({ x: p.x, y: p.y + sg.seqTop });
   const boxCentre = (topLeft: Point): Point => ({ x: topLeft.x + w / 2, y: topLeft.y + h / 2 });
   const { k, C } = sg;
-  const p1 = boxCentre(v({ x: C.x + SEQ_COMPANION.k1.dx * k, y: C.y + SEQ_COMPANION.k1.dy * k }));
-  const p5 = boxCentre(v({ x: C.x + SEQ_COMPANION.k5.dx * k, y: C.y + SEQ_COMPANION.k5.dy * k }));
+  const band = (c: Point) => clampToRestBand(c, guide, g);
+  const p1 = band(boxCentre(v({ x: C.x + SEQ_COMPANION.k1.dx * k, y: C.y + SEQ_COMPANION.k1.dy * k })));
+  const p5 = band(boxCentre(v({ x: C.x + SEQ_COMPANION.k5.dx * k, y: C.y + SEQ_COMPANION.k5.dy * k })));
   const attached = (q: number): Point => {
     const wf = wordAt(q, sg);
     const tl = v({ x: wf.x + SEQ_COMPANION.attach.dx * k, y: wf.y + SEQ_COMPANION.attach.dy * k });
-    return boxCentre({
+    return band(boxCentre({
       x: Math.max(tl.x, COMPANION.gutter + g.safe.left),
       y: Math.max(tl.y, COMPANION.gutter + g.safe.top),
-    });
+    }));
   };
   const { k1, k2, k3, k4 } = SEQ_K;
 
@@ -414,12 +454,29 @@ export function beliefSlots(m: { section: { width: number; height: number }; cop
 
 // Measured document geometry for the spill (usePortfolioSequence).
 export type SpillGeom = {
-  y0: number;                 // scrollY at the unpin (pp = 1)
+  yOpen: number;              // scrollY where the folder's centre reaches FOLDER_OPEN.centreAt of the viewport: the flap opens
+  y0: number;                 // scrollY where the spill starts (FOLDER_OPEN.leadVh after yOpen)
   y1: number;                 // scrollY where every card has landed
   sceneTop: number;           // the unpinned scene's document top-left
   sceneLeft: number;
   section: { left: number; top: number };   // #belief's document top-left
 };
+
+// The cloud flap's pose at open progress o (0 shut → 1 open, FOLDER_OPEN.keys; linear between keys).
+export function folderOpenAt(o: number) {
+  const keys = FOLDER_OPEN.keys;
+  let i = 0;
+  while (i < keys.length - 2 && o > keys[i + 1].at) i++;
+  const a = keys[i];
+  const b = keys[i + 1];
+  const t = (o - a.at) / (b.at - a.at);   // may run outside 0…1 on an overshooting ease: extrapolates the end segment
+  return {
+    dx: lerp(a.dx, b.dx, t),
+    dy: lerp(a.dy, b.dy, t),
+    skewX: lerp(a.skewX, b.skewX, t),
+    rotateX: lerp(a.rotateX, b.rotateX, t),
+  };
+}
 
 export const spillProgress = (scrollY: number, g: SpillGeom) => clamp((scrollY - g.y0) / Math.max(1, g.y1 - g.y0));
 

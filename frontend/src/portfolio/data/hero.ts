@@ -141,14 +141,30 @@ export const GAZE_BOTTOM_INSET = 0.05;   // looking down, the eyes stop 5% (of r
 export const GAZE_REACH = 400;   // px from the spirit where the eyes reach the edge of their travel
 export const GAZE_SPRING = { stiffness: 200, damping: 22 } as const;
 
-export const MOOD_SCALE = { neutral: 1, alert: 1.15, happy: 0.55, idle: 0.85 } as const;
-export const MOOD_TIMING = {
+// Expressions (Figma "game 1 and character emotion", owner-confirmed 2026-12-01): per-eye { sx, sy } multipliers on
+// EYES and a body squash. looking: the eye on the gaze side ("lead") grows, the other ("trail") shrinks a little;
+// asleep: flat dashes, the body wider and shorter (anchored at its bottom); held: two big, equal, round eyes
+// (≈ 61 × 66 SPIRIT_BOX px from EYES' 25 × 48 / 25 × 43); happy: the squint after dock engagement. The old `alert`
+// and `idle` moods are removed. Exact sizes: tune visually.
+type EyeScale = { sx: number; sy: number; dx?: number };   // dx: SPIRIT_BOX px the eye shifts sideways
+// held: Figma "0 3" puts the two big eyes far apart, at ≈ 30% and 69% of the body's width (ORB: 106 and 243 px), so
+// they never merge into one blob; 2.8× wide ≈ 70 px each (owner, 2026-12-01: wider).
+export const EXPRESSIONS = {
+  neutral: { l: { sx: 1, sy: 1 }, r: { sx: 1, sy: 1 }, body: { sx: 1, sy: 1 } },
+  happy: { l: { sx: 1, sy: 0.55 }, r: { sx: 1, sy: 0.55 }, body: { sx: 1, sy: 1 } },
+  asleep: { l: { sx: 1.35, sy: 0.1 }, r: { sx: 1.35, sy: 0.1 }, body: { sx: 1.12, sy: 0.86 } },
+  held: { l: { sx: 2.8, sy: 1.375, dx: -94 }, r: { sx: 2.8, sy: 1.535, dx: -28 }, body: { sx: 1.04, sy: 1.04 } },
+} as const satisfies Record<string, { l: EyeScale; r: EyeScale; body: EyeScale }>;
+export const LOOKING = { lead: { sx: 1.12, sy: 1.2 }, trail: { sx: 0.94, sy: 0.88 } } as const;
+export const EXPRESSION_TIMING = {
   happyMs: 600,
-  alertMs: 400,
-  alertSpeed: 1500,    // px/s
-  alertDistance: 220,  // px from the spirit's center
-  idleMs: 5000,
+  lookingHoldMs: 600,     // the eyes return to neutral this long after the pointer stops
+  lookingDeadZone: 0.15,  // |gaze direction x| below this: no lead eye
+  releaseHappyMs: 400,    // the squint after a drop
 } as const;
+// After idleMs with no activity, roll `chance` every idleMs to fall asleep; asleep, breathe (± amp of the height).
+export const SLEEP = { idleMs: 3000, chance: 0.4, enterSec: 0.6, wakeSec: 0.25, breathe: { amp: 0.02, periodSec: 3.2 } } as const;
+export const ASLEEP_GAZE_DY = 0.15;   // asleep, the eyes sit this share of ORB.ry low
 export const MOOD_SPRING = { stiffness: 300, damping: 24 } as const;
 
 export const BLINK = { minMs: 3500, maxMs: 6000, closed: 0.08, durationMs: 140, doubleChance: 0.2, doubleGapMs: 180 } as const;

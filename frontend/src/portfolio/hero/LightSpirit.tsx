@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 import {
-  EYE_GRAIN, EYES, GAZE_BOTTOM_INSET, GAZE_OVERFLOW, GAZE_REACH, GAZE_SPRING, LAYER_DELTA, LAYER_Z, MOOD_SCALE, ORB, ORB_IMG, PERSPECTIVE,
-  SPIRIT_BOX, WANDER,
+  ASLEEP_GAZE_DY, EXPRESSIONS, EYE_GRAIN, LOOKING, EYES, GAZE_BOTTOM_INSET, GAZE_OVERFLOW, GAZE_REACH, GAZE_SPRING, LAYER_DELTA,
+  LAYER_Z, ORB, ORB_IMG, PERSPECTIVE, SPIRIT_BOX, WANDER,
 } from "../data/hero";
+import { HOLD_CURSOR_LABEL } from "../data/cursor";
+import type { CompanionDrag } from "../hooks/useCompanionDrag";
 import type { LightSpiritMood } from "../hooks/useLightSpiritMood";
 import type { SpiritScroll } from "../hooks/useScrollChoreography";
 import { useCoarsePointer } from "../hooks/useStagePointer";
@@ -14,6 +16,7 @@ type LightSpiritProps = {
   spirit: LightSpiritMood;
   scroll?: SpiritScroll;                  // the scroll choreography (/new); omitted, the spirit stays at rest
   placement?: "stage" | "overlay";        // overlay: at (0, 0) in screen px, moved entirely by `scroll`
+  drag?: CompanionDrag;                   // overlay only: hold & drag (useCompanionDrag)
 };
 
 const { spirit: delta } = LAYER_DELTA;
@@ -24,14 +27,20 @@ const EYES_CENTER = {
   y: EYES[0].y + EYES[0].h / 2,
 };
 
-// Corners of both eyes at their tallest (alert), in SPIRIT_BOX px: these must stay inside the orb.
+// Corners of both eyes at their largest while the gaze can move (looking's lead eye, asleep's wide dashes), in
+// SPIRIT_BOX px: these must stay inside the orb. Held eyes don't move (the gaze is centred), so they don't count.
 const EYE_CORNERS = EYES.flatMap((eye) => {
-  const half = (eye.h * MOOD_SCALE.alert) / 2;
+  const halfH = (eye.h * Math.max(LOOKING.lead.sy, EXPRESSIONS.asleep[eye.id].sy)) / 2;
+  const halfW = (eye.w * Math.max(LOOKING.lead.sx, EXPRESSIONS.asleep[eye.id].sx)) / 2;
+  const cx = eye.x + eye.w / 2;
   const cy = eye.y + eye.h / 2;
   return [
-    [eye.x, cy - half], [eye.x + eye.w, cy - half], [eye.x, cy + half], [eye.x + eye.w, cy + half],
+    [cx - halfW, cy - halfH], [cx + halfW, cy - halfH], [cx - halfW, cy + halfH], [cx + halfW, cy + halfH],
   ] as const;
 });
+
+// The body squash (asleep) is anchored at the orb's bottom centre.
+const BODY_ORIGIN = `${ORB.cx}px ${ORB.cy + ORB.ry}px`;
 
 // How far the eyes can travel in direction (ux, uy) before a corner leaves the orb (grown by GAZE_OVERFLOW;
 // the lower half pulled in by GAZE_BOTTOM_INSET).
@@ -58,7 +67,7 @@ function maxTravel(ux: number, uy: number): number {
 // Parallax moves the whole layer; gaze moves only the eyes, anywhere inside the orb.
 // With `scroll`, the scroll choreography adds its shift (stage px, about the box centre), multiplies in its box
 // scale, and fades out the parallax and the depth (z and its compensation) as the spirit shrinks.
-export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage" }: LightSpiritProps) {
+export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage", drag }: LightSpiritProps) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion() ?? false;
   const coarse = useCoarsePointer();
@@ -71,8 +80,26 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
   const parallaxWeight = scroll?.parallaxWeight ?? one;
   const depthWeight = scroll?.depthWeight ?? one;
 
-  const x = useTransform(() => -nx.get() * delta.x * parallaxWeight.get() + shiftX.get());
-  const y = useTransform(() => ny.get() * delta.y * parallaxWeight.get() + shiftY.get());
+  // dragged / dropped (overlay): blend from the pin (the spirit's centre in viewport px) to the choreography
+  const pinX = drag?.pinX ?? zero;
+  const pinY = drag?.pinY ?? zero;
+  const blend = drag?.blend ?? one;
+  const fade = drag?.fade ?? one;
+  const scrollOpacity = scroll?.opacity ?? one;
+  // every value is read on every run: motion subscribes a computed transform only to the values it reads
+  const x = useTransform(() => {
+    const base = -nx.get() * delta.x * parallaxWeight.get() + shiftX.get();
+    const b = blend.get();
+    const pin = pinX.get() - SPIRIT_BOX.width / 2;
+    return base * b + pin * (1 - b);
+  });
+  const y = useTransform(() => {
+    const base = ny.get() * delta.y * parallaxWeight.get() + shiftY.get();
+    const b = blend.get();
+    const pin = pinY.get() - SPIRIT_BOX.height / 2;
+    return base * b + pin * (1 - b);
+  });
+  const opacity = useTransform(() => scrollOpacity.get() * fade.get());
   const z = useTransform(() => LAYER_Z.spirit * depthWeight.get());
   const scale = useTransform(() => ((PERSPECTIVE - LAYER_Z.spirit * depthWeight.get()) / PERSPECTIVE) * boxScale.get());
   const gazeTargetX = useMotionValue(0);
@@ -80,17 +107,34 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
   const gazeX = useSpring(gazeTargetX, GAZE_SPRING);
   const gazeY = useSpring(gazeTargetY, GAZE_SPRING);
 
-  const { notePointer } = spirit;
+  const { notePointer, noteGaze, expression } = spirit;
 
   useEffect(() => {
     gazeTargetX.set(0);
     gazeTargetY.set(0);
     if (reduced) return;
 
+    // Held: look straight ahead; asleep: eyes a little low and still. Neither follows the pointer nor wanders.
+    const fixedGaze = () => {
+      const e = expression.get();
+      if (e === "held") return { x: 0, y: 0 };
+      if (e === "asleep") return { x: 0, y: ASLEEP_GAZE_DY * ORB.ry };
+      return null;
+    };
+    const unsubExpr = expression.on("change", () => {
+      const f = fixedGaze();
+      if (f) {
+        gazeTargetX.set(f.x);
+        gazeTargetY.set(f.y);
+      }
+    });
+    const shown = () => scroll?.visibility?.get() !== "hidden";
+
     // Points the eyes at a screen position; returns the distance from the spirit in px.
     const lookAt = (clientX: number, clientY: number) => {
       const box = ref.current?.getBoundingClientRect();
       if (!box) return Infinity;
+      if (fixedGaze()) return Infinity;
       const k = box.width / SPIRIT_BOX.width;   // stage scale on this viewport
       const dx = clientX - (box.left + EYES_CENTER.x * k);
       const dy = clientY - (box.top + EYES_CENTER.y * k);
@@ -100,6 +144,8 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
       const travel = maxTravel(ux, uy) * Math.min(1, dist / (GAZE_REACH * k));
       gazeTargetX.set(ux * travel);
       gazeTargetY.set(uy * travel);
+      // the eye on the gaze side grows (only the visible spirit — stage or companion — reports)
+      if (shown()) noteGaze(ux);
       return dist;
     };
 
@@ -107,7 +153,7 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
     let timer = 0;
     let holdUntil = 0;
     const wander = () => {
-      if (performance.now() > holdUntil) {
+      if (performance.now() > holdUntil && !fixedGaze()) {
         const angle = Math.random() * Math.PI * 2;
         const travel = maxTravel(Math.cos(angle), Math.sin(angle)) * Math.random();
         gazeTargetX.set(Math.cos(angle) * travel);
@@ -134,6 +180,7 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
       restartIdle();
       window.addEventListener("pointermove", onMove, { passive: true });
       return () => {
+        unsubExpr();
         window.clearTimeout(timer);
         window.removeEventListener("pointermove", onMove);
       };
@@ -163,13 +210,14 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
     window.addEventListener("touchend", onLift, { passive: true });
     window.addEventListener("touchcancel", onLift, { passive: true });
     return () => {
+      unsubExpr();
       window.clearTimeout(timer);
       window.removeEventListener("touchstart", onTap);
       window.removeEventListener("touchmove", onDrag);
       window.removeEventListener("touchend", onLift);
       window.removeEventListener("touchcancel", onLift);
     };
-  }, [reduced, coarse, notePointer, gazeTargetX, gazeTargetY]);
+  }, [reduced, coarse, notePointer, noteGaze, expression, scroll, gazeTargetX, gazeTargetY]);
 
   return (
     <motion.div
@@ -183,9 +231,14 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
         z,
         scale,
         visibility: scroll?.visibility,
-        opacity: scroll?.opacity,
+        opacity,
       }}
     >
+      {/* the body: orb + eyes, squashed together (asleep) about the orb's bottom centre */}
+      <motion.div
+        className="absolute inset-0"
+        style={{ scaleX: spirit.body.sx, scaleY: spirit.body.sy, transformOrigin: BODY_ORIGIN }}
+      >
       <img src="/portfolio/hero/orb.webp" alt="" draggable={false} className="absolute max-w-none" style={ORB_IMG} />
       <svg
         className="absolute inset-0 overflow-visible"
@@ -201,12 +254,20 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
             </filter>
           ))}
         </defs>
-        {EYES.map((eye) => (
+        {EYES.map((eye, i) => (
           // gaze outside the filter, so the grain travels with the eye instead of boiling
           <motion.g key={eye.id} style={{ x: gazeX, y: gazeY }}>
             <g filter={`url(#hero-eye-grain-${placement}-${eye.id})`}>
-              {/* mood × blink, both from the eye's own center: the 48 / 43 height difference always holds */}
-              <motion.g style={{ scaleY: spirit.mood, transformBox: "fill-box", transformOrigin: "50% 50%" }}>
+              {/* expression × blink, both from the eye's own center: the 48 / 43 height difference always holds */}
+              <motion.g
+                style={{
+                  x: spirit.eyes[i].dx,
+                  scaleX: spirit.eyes[i].sx,
+                  scaleY: spirit.eyes[i].sy,
+                  transformBox: "fill-box",
+                  transformOrigin: "50% 50%",
+                }}
+              >
                 <motion.rect
                   x={eye.x}
                   y={eye.y}
@@ -221,6 +282,25 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
           </motion.g>
         ))}
       </svg>
+      </motion.div>
+      {drag && (
+        // the companion's hold & drag hit area: the orb's ellipse. Out of the tab order; the click bob moves nothing.
+        <div
+          ref={drag.bind}
+          data-cursor-label={HOLD_CURSOR_LABEL}
+          data-no-click-glow
+          className="pointer-events-auto absolute cursor-grab rounded-[50%] active:cursor-grabbing"
+          style={{
+            left: ORB.cx - ORB.rx,
+            top: ORB.cy - ORB.ry,
+            width: ORB.rx * 2,
+            height: ORB.ry * 2,
+            touchAction: "pan-y pinch-zoom",
+          }}
+        >
+          <span data-bob />
+        </div>
+      )}
     </motion.div>
   );
 }

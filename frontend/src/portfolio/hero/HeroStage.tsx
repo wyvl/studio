@@ -7,6 +7,7 @@ import OrbitLayer from "./OrbitLayer";
 import type { HeroTheme } from "../hooks/useHeroTheme";
 import type { LightSpiritMood } from "../hooks/useLightSpiritMood";
 import type { SpiritScroll } from "../hooks/useScrollChoreography";
+import useParallaxSound from "../hooks/useParallaxSound";
 import useSatellites from "../hooks/useSatellites";
 import useStagePointer from "../hooks/useStagePointer";
 import {
@@ -66,6 +67,7 @@ export default function HeroStage({
   const { nx, ny, hover: parallax } = useStagePointer(pinnedRef);
 
   useSatellites(tracks, backDots, frontDots, inView, reduced);
+  useParallaxSound(nx, ny, inView);
 
   // Fit the stage: 55% of the window above phone width, else to the pinned hero (the viewport, or its min height);
   // a CSS variable on the shared wrapper, so resizing never re-renders.

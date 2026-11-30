@@ -19,6 +19,9 @@ type PortfolioPageProps = { variant: PortfolioVariant; redesign?: boolean };   /
 
 // Only /new loads the hero (and the motion library), so the other portfolio routes stay as they were.
 const RedesignTop = lazy(() => import("./hero/RedesignTop"));
+// the redesigned footer: the orbit game (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md)
+const OrbitGame = lazy(() => import("./components/OrbitGame/OrbitGame"));
+const GAME_RESERVE = 300;   // px held while the game's chunk loads
 
 const WORK_ID = "work";
 
@@ -141,17 +144,15 @@ export default function PortfolioPage({ variant, redesign = false }: PortfolioPa
           ))}
         </main>
 
-        {/* /new: room for the bottom dock */}
-        <Text
-          variant="footer"
-          className={
-            redesign
-              ? "px-4 pt-[160px] pb-[calc(180px+env(safe-area-inset-bottom))] max-desk:pt-[120px] max-desk:pb-[calc(160px+env(safe-area-inset-bottom))]"
-              : "px-4 pt-[120px] pb-[60px]"
-          }
-        >
-          © Vivian Lee
-        </Text>
+        {redesign ? (
+          <Suspense fallback={<div style={{ height: GAME_RESERVE }} />}>
+            <OrbitGame theme={theme} />
+          </Suspense>
+        ) : (
+          <Text variant="footer" className="px-4 pt-[120px] pb-[60px]">
+            © Vivian Lee
+          </Text>
+        )}
       </div>
     </div>
   );

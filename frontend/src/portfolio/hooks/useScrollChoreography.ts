@@ -6,7 +6,7 @@ import {
 } from "../data/scroll";
 import {
   angleFromDir, angleTo, arc, centre, clamp, companionAt, control, easeInOut, guideBox, lerp, lerpAngle, nudgePointer,
-  onScreen, pointerBoxAt, progress, type Box, type Geom, type Point, type SceneGeom,
+  onScreen, pointerBoxAt, progress, restBand, type Box, type Geom, type Point, type SceneGeom,
 } from "../utils/choreographyMath";
 
 type DocRect = { left: number; top: number; right: number; bottom: number; sectionIdx: number };
@@ -151,11 +151,15 @@ function pickSectionSpot(
     };
   }
 
-  const minX = COMPANION.gutter + g.safe.left;
-  const maxX = g.vw - COMPANION.gutter - g.safe.right - guide.w;
-  const minY = COMPANION.gutter + g.safe.top;
-  const bottomY = Math.max(minY, g.vh - g.dockBottom - g.dockH - COMPANION.dockGap * g.s - guide.h);
-  const lowY = Math.max(minY, g.vh - g.dockBottom - g.dockH - COMPANION.gutter - guide.h);
+  // above phone width every spot keeps the whole box inside the 10% edge band (REST_BAND, owner 2026-12-01)
+  const band = restBand(g, guide);
+  const minX = g.phone ? COMPANION.gutter + g.safe.left : band.minX;
+  const maxX = g.phone ? g.vw - COMPANION.gutter - g.safe.right - guide.w : Math.max(band.minX, band.maxX);
+  const minY = g.phone ? COMPANION.gutter + g.safe.top : band.minY;
+  const dockLimit = (gap: number) => g.vh - g.dockBottom - g.dockH - gap - guide.h;
+  const bandMaxY = (v: number) => (g.phone ? v : Math.min(v, Math.max(band.minY, band.maxY)));
+  const bottomY = Math.max(minY, bandMaxY(dockLimit(COMPANION.dockGap * g.s)));
+  const lowY = Math.max(minY, bandMaxY(dockLimit(COMPANION.gutter)));
   const midY = clamp(g.vh * 0.5 - guide.h / 2, minY, lowY);
 
   // Cursor side is always determined by which half of the screen the character is on.
@@ -343,6 +347,8 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
   const fade = useMotionValue(1);   // reduced motion: the crossfade at each snap
   const [snapped, setSnapped] = useState(false);
   const [introReady, setIntroReady] = useState(false);
+  // the dock sits at the bottom (p >= PHASE.dock[1]); read by the sound toggle, which shares the top-left corner below 1024px
+  const [docked, setDocked] = useState(false);
   const reducedRef = useRef(reduced);
   reducedRef.current = reduced;
 
@@ -678,11 +684,13 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
   useEffect(() => {
     if (scrollYProgress.get() >= PHASE.dock[1]) {
       dockedRef.current = true;
+      setDocked(true);
       relTimed.set(1);
     }
   }, [scrollYProgress, relTimed]);
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
+    setDocked(v >= PHASE.dock[1]);
     if (reducedRef.current) {
       setSnapped(v >= PHASE.dock[1]);
       return;
@@ -844,5 +852,5 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
   };
   // stable identity, so children can depend on these objects
   const stable = useRef(out);
-  return { ...stable.current, introReady };
+  return { ...stable.current, introReady, docked };
 }

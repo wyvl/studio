@@ -27,6 +27,16 @@ export const COMPANION = {
   phoneMax: 760,  // ≤ this width: guide box in the bottom-right corner (= STAGE_FIT.phoneMax, site.css `phone:`)
 } as const;
 
+// Above phone width (> COMPANION.phoneMax: tablet + desktop) the companion's whole box rests inside [edge, 1 − edge] of
+// the viewport on both axes (owner, 2026-12-01): its home, section spots, intro spots and drops; not paths in flight
+// or a drag in progress.
+export const REST_BAND = { edge: 0.1 } as const;
+
+// Drag (owner, 2026-12-01): hold the companion and drop it anywhere; above phone width a drop inside the edge band
+// glides into the band (settleSec). It stays fixed to the viewport (even while scrolling) and glides home (returnSec)
+// restMs after the release. gutter: screen px kept from the viewport edges while dragging.
+export const COMPANION_DRAG = { restMs: 10_000, settleSec: 0.35, returnSec: 0.6, gutter: 16, holdMs: 180, slopPx: 20 } as const;
+
 // Relocation arc: a quadratic Bézier from the shrunk box's centre A to the guide box's centre B, control point
 // C = midpoint(A, B) + n · bulge · |AB|, with n = (dy, −dx) / |AB| for d = B − A (screen px, y down).
 // The path's midpoint sits bulge/2 · |AB| off the chord. C is clamped inside the viewport by COMPANION.gutter.

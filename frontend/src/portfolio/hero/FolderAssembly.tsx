@@ -5,6 +5,7 @@ import { goToCaseStudy } from "./goToCaseStudy";
 import { cardBox } from "../utils/choreographyMath";
 import type { PortfolioSequence } from "../hooks/usePortfolioSequence";
 import { CLOUD, FOLDER, FOLDER_CARDS, FOLDER_OPEN, type FolderCard as FolderCardData } from "../data/folder";
+import { folderOpenAt } from "../utils/choreographyMath";
 import { FOLDER_CARD_LABEL } from "../data/cursor";
 
 type FolderAssemblyProps = { layer: "cards" | "cloud"; assembly: PortfolioSequence["assembly"]; spill: PortfolioSequence["spill"] };
@@ -106,14 +107,14 @@ function SpillCard({ card: c, spill }: { card: FolderCardData; spill: PortfolioS
 // Figma px (assembly-local, scaled with the scene) a folder card rises on hover
 const FOLDER_LIFT = 28;
 
-// The glass front. As the spill starts it tips open like a folder's front flap (FOLDER_OPEN, Figma frame 9): skewed
-// and flattened about its bottom centre, its bottom edge settling onto the folder's. One transform string, so the
-// order is fixed: translate, then skew, then the squash.
+// The glass front. Once the folder's centre reaches the middle of the viewport it tips open like a folder's front
+// flap (FOLDER_OPEN, Figma frame 9): tipping toward the viewer about its bottom edge (rotateX), skewing and sliding
+// along x, with an overshoot. One transform string, so the order is fixed: translate, perspective, tip, skew.
 function Cloud({ id, open }: { id: string; open: PortfolioSequence["spill"]["open"] }) {
   const transform = useTransform(() => {
-    const o = open.get();
-    const f = FOLDER_OPEN;
-    return `translate(${f.dx * o}px, ${f.dy * o}px) skewX(${f.skewX * o}deg) scaleY(${1 + (f.scaleY - 1) * o})`;
+    const f = folderOpenAt(open.get());
+    // negative rotateX: the top edge comes toward the viewer (tune the sign / angle visually)
+    return `translate(${f.dx}px, ${f.dy}px) perspective(${FOLDER_OPEN.perspective}px) rotateX(${-f.rotateX}deg) skewX(${f.skewX}deg)`;
   });
   return (
     <motion.div aria-hidden className="absolute" style={{ ...place(CLOUD), transform, transformOrigin: "50% 100%" }}>

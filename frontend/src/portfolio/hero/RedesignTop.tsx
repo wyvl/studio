@@ -9,8 +9,10 @@ import PageLoader from "./PageLoader";
 import UserCursor from "./UserCursor";
 import ClickGlowLayer from "../components/ClickGlowLayer";
 import Dock from "../components/Dock";
+import SoundToggle from "../components/SoundToggle";
 import useActiveSection from "../hooks/useActiveSection";
 import useClickFeedback from "../hooks/useClickFeedback";
+import useCompanionDrag from "../hooks/useCompanionDrag";
 import { DOCK_WORK_FROM_PP } from "../data/dock";
 import useImagesReady from "../hooks/useImagesReady";
 import { HERO_PRELOAD, PRELOAD_TIMEOUT_MS } from "../data/preload";
@@ -18,6 +20,7 @@ import type { HeroTheme } from "../hooks/useHeroTheme";
 import useLightSpiritMood from "../hooks/useLightSpiritMood";
 import usePortfolioSequence from "../hooks/usePortfolioSequence";
 import useScrollChoreography from "../hooks/useScrollChoreography";
+import useSoundUnlock from "../hooks/useSoundUnlock";
 import { useYouCursorEnabled } from "../hooks/useYouCursor";
 import type { PortfolioVariant } from "../../shared/site/routes";
 
@@ -112,7 +115,9 @@ export default function RedesignTop({ variant, workId, theme, belief }: Redesign
   const glowRef = useRef<HTMLDivElement>(null);
   useClickFeedback(glowRef, reduced, youCursor);
   const motionValues = useScrollChoreography(refs, reduced, seq);
+  const drag = useCompanionDrag(spirit, reduced, motionValues.overlay.visibility);
   usePageChrome();
+  useSoundUnlock();
   useNightChrome(theme);
   // the page renders underneath (so layout and scroll restore are settled), covered until its images are decoded
   const imagesReady = useImagesReady(HERO_PRELOAD, PRELOAD_TIMEOUT_MS);
@@ -145,7 +150,8 @@ export default function RedesignTop({ variant, workId, theme, belief }: Redesign
         <IntroToPortfolio theme={theme} ready={motionValues.introReady} reduced={reduced} refs={seqRefs} seq={seq} />
         <PageLoader theme={theme} done={imagesReady} />
         {youCursor && <ClickGlowLayer ref={glowRef} theme={theme} />}
-        <Companion spirit={spirit} overlay={motionValues.overlay} />
+        <Companion spirit={spirit} overlay={motionValues.overlay} drag={drag} />
+        <SoundToggle theme={theme} docked={motionValues.docked} />
         {youCursor && <UserCursor reduced={reduced} />}
         {slot && createPortal(<BeliefCards slots={seq.slots} spill={seq.spill} />, slot)}
       </div>

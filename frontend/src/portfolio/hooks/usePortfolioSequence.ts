@@ -7,7 +7,10 @@ import {
   type BeliefSlot, type CardSpill, type SceneGeom, type SpillGeom, type WordFrame,
 } from "../utils/choreographyMath";
 import { COMPANION, REDUCED_CROSSFADE_MS, SEQ_FIT, SEQ_K, WORD, WORD_FONT } from "../data/scroll";
-import { FOLDER_CARDS, FOLDER_OPEN, SPILL, type FolderCardId } from "../data/folder";
+import { FOLDER, FOLDER_CARDS, FOLDER_OPEN, SPILL, type FolderCardId } from "../data/folder";
+import { playSound } from "../utils/sound";
+
+const RISE_REARM = 0.05;   // pp below K3 that re-arms the folder-rise sound
 
 export type SequenceRefs = {
   runway: RefObject<HTMLElement | null>;          // the tall section (#intro); carries --seq-top / --seq-word-size
@@ -30,7 +33,8 @@ export type PortfolioSequence = {
   pp: MotionValue<number>;
   // pp for a scroll position, computed directly: a scrollY listener elsewhere can run before `pp` has updated
   ppAt: (scrollY: number) => number;
-  // the scroll position of K5 (pp = 1: the folder fully assembled, just before it spills); null until measured
+  // the dock's Projects target: where the folder's centre reaches the middle of the viewport and the flap opens
+  // (before the spill geometry is measured: K5, the unpin); null until measured
   folderScrollY: () => number | null;
   scene: MotionValue<SceneGeom | null>;
   finish: boolean;
@@ -90,6 +94,8 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
     return clamp((sy - (t.runwayDocTop - sg.seqTop)) / t.travel);
   });
   const [folderScrollY] = useState(() => (): number | null => {
+    const g = spillGeom.get();
+    if (g) return Math.ceil(g.yOpen);   // ceil: land on (not 1px short of) the open trigger
     const t = track.get();
     const sg = scene.get();
     return t && sg ? t.runwayDocTop - sg.seqTop + t.travel : null;
@@ -159,9 +165,15 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
       // the intro's background gradient runs on to the bottom of "I believe" (owner, 2026-11-30)
       const beliefBottom = br.bottom + window.scrollY;
       rw.style.setProperty("--seq-bg-extend", `${Math.max(0, Math.round(beliefBottom - (runwayDocTop + rw.offsetHeight)))}px`);
-      const y0 = runwayDocTop - sg.seqTop + travel;
+      // after the unpin the scene scrolls 1:1 with the page: the folder centre's viewport y at scroll Y ≥ yUnpin is
+      // folderCentreVp − (Y − yUnpin); the flap opens where that is FOLDER_OPEN.centreAt of the viewport
+      const yUnpin = runwayDocTop - sg.seqTop + travel;
+      const folderCentreVp = sg.seqTop + sg.C.y + FOLDER.dy * sg.ka;
+      const yOpen = Math.max(yUnpin, yUnpin + folderCentreVp - FOLDER_OPEN.centreAt * vh);
+      const y0 = yOpen + FOLDER_OPEN.leadVh * vh;
       const copyCentre = cr.top + window.scrollY + cr.height / 2;
       spillGeom.set({
+        yOpen,
         y0,
         y1: Math.max(y0 + SPILL.minTravelVh * vh, copyCentre - SPILL.landAt * vh),
         sceneTop: runwayDocTop + rw.offsetHeight - sc.offsetHeight,
@@ -242,15 +254,31 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
     });
     return out;
   });
-  // the cloud tipping open (FOLDER_OPEN): a timed transition, played when the spill starts and back when it unwinds
+  // the cloud tipping open (FOLDER_OPEN): a timed transition, played once the folder's centre reaches the middle of
+  // the viewport (scrollY ≥ yOpen) and played back when scrolling returns above it
   const open = useMotionValue(0);
   const openRef = useRef(false);
-  useMotionValueEvent(sp, "change", (v) => {
-    const opened = v > FOLDER_OPEN.trigger;
+  const openAnim = useRef<ReturnType<typeof animate> | null>(null);
+  const isOpen = useTransform(() => {
+    const y = scrollY.get();   // read first, always: a computed transform subscribes only to what it reads
+    const g = spillGeom.get();
+    return g ? y >= g.yOpen : false;
+  });
+  useMotionValueEvent(isOpen, "change", (opened) => {
     if (opened === openRef.current) return;
     openRef.current = opened;
+    openAnim.current?.stop();
     if (reducedMV.get()) open.set(0);
-    else animate(open, opened ? 1 : 0, { duration: FOLDER_OPEN.duration, ease: FOLDER_OPEN.ease });
+    else openAnim.current = animate(open, opened ? 1 : 0, { duration: FOLDER_OPEN.duration, ease: FOLDER_OPEN.ease });
+  });
+  // the folder rising into the scene (pp crossing K3 going down): slide-in.mp3, once per crossing; re-armed below K3
+  const riseArmed = useRef(true);
+  useMotionValueEvent(pp, "change", (v) => {
+    if (v < SEQ_K.k3 - RISE_REARM) riseArmed.current = true;
+    else if (v >= SEQ_K.k3 && riseArmed.current) {
+      riseArmed.current = false;
+      if (!reducedMV.get()) playSound("slideIn");
+    }
   });
   // reduced motion: no fall; the folder cards and the landed links crossfade at SPILL.reducedAt (and back)
   const spilledRef = useRef(false);

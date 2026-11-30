@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import DividerLine from "./DividerLine";
 import FolderAssembly from "./FolderAssembly";
 import Introduction from "./Introduction";
@@ -7,6 +7,7 @@ import type { HeroTheme } from "../hooks/useHeroTheme";
 import type { PortfolioSequence, SequenceRefs } from "../hooks/usePortfolioSequence";
 import useTypewriter from "../hooks/useTypewriter";
 import { INTRO_COPY, PORTFOLIO_RUNWAY_VH } from "../data/scroll";
+import { playSound } from "../utils/sound";
 
 type IntroToPortfolioProps = {
   theme: HeroTheme;
@@ -16,7 +17,8 @@ type IntroToPortfolioProps = {
   seq: PortfolioSequence;
 };
 
-const LENGTH = INTRO_COPY.runs.reduce((n, run) => n + ("text" in run ? run.text.length : 0), 0);
+const CHARS = INTRO_COPY.runs.map((run) => ("text" in run ? run.text : "")).join("");
+const LENGTH = CHARS.length;
 
 // The pinned length, from PORTFOLIO_RUNWAY_VH; the classes below pick desk or phone (site.css `phone:`).
 const RUNWAY_VARS = {
@@ -32,6 +34,12 @@ const RUNWAY_VARS = {
 export default function IntroToPortfolio({ theme, ready, reduced, refs, seq }: IntroToPortfolioProps) {
   const day = theme === "day";
   const { typed, caretVisible, descriptionVisible } = useTypewriter(LENGTH, refs.headline, refs.runway, ready, seq.finish);
+  // a key click per typed character (not spaces); a jump past the typing (`finish`, several at once) plays nothing
+  const prevTyped = useRef(typed);
+  useEffect(() => {
+    if (typed === prevTyped.current + 1 && CHARS[typed - 1] !== " ") playSound("type");
+    prevTyped.current = typed;
+  }, [typed]);
 
   return (
     <section

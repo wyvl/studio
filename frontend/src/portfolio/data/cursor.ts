@@ -6,6 +6,7 @@ export const CURSOR_LABEL_ATTR = "data-cursor-label";
 export const DEFAULT_CURSOR_LABEL = "YOU";
 export const FOLDER_CARD_LABEL = "Check this out";
 export const DEMO_LINK_LABEL = "Open Live Demo";
+export const HOLD_CURSOR_LABEL = "Hold & drag";
 
 // The pill over an actionable element keeps its colour and grows (owner, 2026-12-01), scaled from its top-left so it
 // stays clear of the arrow.

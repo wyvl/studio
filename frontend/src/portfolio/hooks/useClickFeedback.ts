@@ -11,6 +11,7 @@ export default function useClickFeedback(layer: RefObject<HTMLDivElement | null>
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.button !== 0) return;
       const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest("[data-no-click-glow]")) return;   // the orbit game, the sound toggle: their own feedback
       const actionable = target?.closest(ACTIONABLE);
       if (actionable) {
         if (reduced) return;

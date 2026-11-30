@@ -95,21 +95,26 @@ export const SPILL = {
   landAt: 0.55, minTravelVh: 0.35, reducedAt: 0.5, reducedFadeMs: 300,
 } as const;
 
-// The folder opens (owner, 2026-11-30, Figma "scrolling into portfolio 5" → "6"–"9"; this overrides the 11-29 doc's
-// "the folder and cloud don't move"). The blue back stays put. The glass front (cloud) moves from its frame-5 box
-// (616 × 336 at C + (5, 47)) to its frame-6–9 parallelogram, like a folder's front flap tipping open. Its top edge
-// slides right along x and its bottom edge settles onto the folder's bottom edge. Frame 6–9 Union: origin (top-left
-// corner) +55, +22 from frame 5's; local 616 × 312.15, slanted 14.6°, so it spans 302px vertically. As a transform
-// about the frame-5 box's bottom centre: translate(dx, dy) skewX(skewX) scaleY(scaleY). Assembly px.
-// It is a timed transition, not scroll-scrubbed: it plays once sp passes `trigger` (the spill has started) and plays
-// back when sp returns below it. Reduced motion: no transition.
+// The folder opens (owner, 2026-11-30, Figma "scrolling into portfolio 5" → "6"–"9"; reworked 2026-12-01,
+// docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md). The blue back stays put. The glass
+// front (cloud) tips open like a folder's front flap: after the unpin the folder scrolls up with the page, and only
+// once its centre reaches `centreAt` of the viewport height does the flap open — a timed transition (not scrubbed)
+// that tips about its bottom edge (rotateX, the "x-axis"), skews and slides along x, overshoots, and settles on
+// Figma frame 6–9's shape (translate −24, −12; skew −14.6°; the flat scaleY 0.899 there is cos 26°, so a real
+// rotateX 26° replaces it). Scrolling back above that point plays it in reverse. The card spill starts leadVh of
+// scroll later, so the flap visibly opens first. The dock's Projects item scrolls to the open point.
+// Reduced motion: no transition (the flap stays shut; the cards crossfade). Keys: assembly px / CSS deg, about the
+// cloud box's bottom centre, interpolated linearly on the eased open progress. Tune visually.
 export const FOLDER_OPEN = {
-  skewX: -14.6,
-  scaleY: 0.899,
-  dx: -24,
-  dy: -12,
-  trigger: 0.01,
-  duration: 0.7,                          // s
+  centreAt: 0.5,
+  leadVh: 0.06,
+  duration: 0.9,                          // s
+  perspective: 900,                       // px
+  keys: [
+    { at: 0, dx: 0, dy: 0, skewX: 0, rotateX: 0 },
+    { at: 0.55, dx: -48, dy: -22, skewX: -22, rotateX: 34 },   // overshoot
+    { at: 1, dx: -24, dy: -12, skewX: -14.6, rotateX: 26 },
+  ],
   ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
 } as const;
 
