@@ -4,6 +4,12 @@ My portfolio and resume site, plus a wedding invitation and event app I designed
 
 **Live:** [wyvlvivian.web.app](https://wyvlvivian.web.app/)
 
+
+
+https://github.com/user-attachments/assets/29ee658e-21c8-4e26-a52f-7e5b746005c7
+
+
+
 ## Portfolio & Resume
 
 - **Portfolio**: 10 case studies, opened by a scroll-choreographed hero animation.
