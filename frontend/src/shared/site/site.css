@@ -1,0 +1,478 @@
+/* Tailwind entry for site.html (portfolio + resume). Separate from src/shared/wedding/index.css
+   (the wedding app), and limited to the site's files so neither app ships the other's utilities. */
+@import "tailwindcss" source(none);
+@source ".";
+@source "../../portfolio";
+@source "../../resume";
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;   /* portfolio */
+  --font-resume: "Inter", "Helvetica Neue", Arial, sans-serif;
+
+  /* one palette: both pages already share these values */
+  --color-ink: #2a2c33;          /* headings, bold */
+  --color-ink-soft: #3d4049;     /* body text (portfolio --ink-soft, resume --text) */
+  --color-muted: #6b6f78;
+  --color-chip: #efeff1;         /* portfolio --chip-bg, resume --tag */
+  --color-chip-ink: #5f636b;
+  --color-label: rgba(120, 190, 196, 0.32);
+  --color-link: #2f8fd8;
+  --color-hover: #0088ff;
+  --color-line: #d3d6de;
+  --color-icon-ink: #6b78e5;
+  --color-blob-purple: #7f8cf2;
+  --color-blob-blue: #8fb4f6;
+  --color-blob-cyan: #7fd8e8;
+  --color-blob-teal: #9fe6dc;
+
+  /* portfolio hero + dock (Figma redesign page) */
+  --color-hero-night-from: #060821;
+  --color-hero-night-to: #040b51;
+  --color-hero-day-from: #dee0fa;
+  --color-hero-day-to: #84869e;
+  --color-dock-glass: rgb(255 255 255 / 0.2);   /* Rectangle 66 fill, both themes */
+
+  /* case-study browser window (Screenshot.tsx; Figma redesign › "web browser light" 528:8542 / "web browser dark" 528:8543).
+     Strokes are exact; APPROX values were sampled from a render — check against the Figma frames. */
+  --color-browser-light-from: #e3e3f3;  /* APPROX: "Light" fill */
+  --color-browser-light-to: #f0efe3;    /* APPROX */
+  --color-browser-light-stroke: rgb(0 0 0 / 0.1);
+  --color-browser-light-dot: rgb(0 0 0 / 0.18);   /* APPROX */
+  --color-browser-light-icon: #6b6b6b;  /* APPROX */
+  --color-browser-light-url: #333333;   /* APPROX */
+  --color-browser-light-pill: rgb(0 0 0 / 0.06);  /* APPROX */
+  --color-browser-dark-from: #2a2c45;   /* APPROX: "Dark" fill */
+  --color-browser-dark-to: #5e3a58;     /* APPROX */
+  --color-browser-dark-stroke: rgb(255 255 255 / 0.1);
+  --color-browser-dark-dot: rgb(255 255 255 / 0.25);   /* APPROX */
+  --color-browser-dark-icon: #d0d0d8;   /* APPROX */
+  --color-browser-dark-url: #d0d0d8;    /* APPROX */
+  --color-browser-dark-pill: rgb(255 255 255 / 0.1);   /* APPROX */
+
+  /* only the breakpoints the source uses, in px; defaults cleared so units never mix */
+  --breakpoint-*: initial;
+  --breakpoint-desk: 1024px;     /* portfolio: max-desk: = the old (max-width:1023px) */
+  --breakpoint-fab: 1060px;      /* resume: fab: = the old (min-width:1060px) */
+}
+
+/* Portfolio /new: lengths the scroll choreography reads back in px (useScrollChoreography), env() included */
+@property --dock-bottom { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --safe-top { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --safe-right { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --safe-left { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+@keyframes intro-caret {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes loader-core {
+  0%, 100% { transform: scale(0.88); opacity: 0.75; }
+  50% { transform: scale(1); opacity: 1; }
+}
+
+@custom-variant screen (@media screen);
+/* resume phone layout: the old @media screen and (max-width:760px) */
+@custom-variant phone (@media screen and (max-width: 760px));
+/* Safari (iOS + macOS) ignores @page size and fits the layout width to the paper; the resume widens for Letter */
+@custom-variant safari-print {
+  @supports (font: -apple-system-body) {
+    @media print {
+      @slot;
+    }
+  }
+}
+
+/* The resume's shared gradient ring (white fill + 1.6px purple→blue→cyan border): contact icons, Print button */
+@utility gradient-ring {
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(135deg, var(--color-blob-purple) 0%, var(--color-blob-blue) 55%, var(--color-blob-cyan) 100%) border-box;
+}
+
+/* Print button hover: the gradient fill fades in (gradients can't be transitioned directly) */
+@utility gradient-hover {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1.6px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(135deg, var(--color-blob-purple) 0%, var(--color-blob-blue) 55%, var(--color-blob-cyan) 100%);
+    opacity: 0;
+    transition: opacity 0.4s ease-in-out;
+  }
+  &:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Rules that need ancestor state (.js, .in, .sec) or multi-stop gradients. Kept as plain selectors so
+   their specificity matches the old stylesheet exactly. */
+@layer components {
+  /* ---------- Portfolio blobs (GradientBlob kind="css") ---------- */
+  /* The blur lives on a ::before that is --blob-pad larger on every side, with the gradient painted only in
+     its content box (= the blob's own box). While .rv-blob animates transform/opacity the blob is a
+     composited layer, and mobile WebKit clips a filter's output to the layer's box for the length of the
+     animation — with the blur on the blob itself that showed as a cropped edge until the reveal finished.
+     The padding gives the blur room to spread inside the box, so nothing is cut. */
+  .blob-css {
+    --blob-pad: 120px; /* ≈ 2 × the blur radius */
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob-css::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--blob-pad) * -1);
+    padding: var(--blob-pad);
+    background-image: var(--blob-bg);
+    background-origin: content-box;
+    background-clip: content-box;
+    background-repeat: no-repeat;
+    filter: blur(60px);
+  }
+  .blob-hero {
+    opacity: 0.85;
+    --blob-bg:
+      radial-gradient(circle at 62% 30%, var(--color-blob-cyan) 0 22%, transparent 48%),
+      radial-gradient(circle at 45% 62%, var(--color-blob-purple) 0 26%, transparent 56%),
+      radial-gradient(circle at 50% 50%, var(--color-blob-blue) 0 40%, transparent 70%);
+  }
+  .blob-teal {
+    opacity: 0.55;
+    --blob-bg: radial-gradient(circle at 50% 50%, var(--color-blob-cyan) 0 16%, var(--color-blob-teal) 36%, transparent 66%);
+  }
+
+  /* ---------- Scroll-in transitions (useReveal adds .in) ---------- */
+  .js .rv {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--d, 0ms);
+  }
+  .js .rv-shot.rv { transform: translateY(40px) scale(0.97); transition-duration: 1s, 1.1s; }
+  .js .rv-fade { transform: translateX(-16px); }
+  .js .rv-blob { opacity: 0; transform: scale(0.8); transition: opacity 1.4s ease, transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .js .in .rv, .js .rv.in { opacity: 1; transform: none; }
+  .js .rv-blob.in { opacity: 0.55; transform: none; }
+  .js .in .rv-blob { opacity: 0.55; transform: none; }
+  .js .in .blob-hero.rv-blob { opacity: 0.85; }
+  @media (max-width: 1023px) {
+    .js .sec .rv { transition-duration: 1s, 1.1s; }
+    .js .sec .rv-shot.rv { transform: translateY(48px) scale(0.96); transition-duration: 1.1s, 1.2s; }
+    .js .sec .rv.in, .js .sec.in .rv { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .js .rv, .js .rv-shot.rv, .js .sec .rv, .js .sec .rv-shot.rv, .js .rv-fade, .js .rv-blob { transition: none; transform: none; opacity: 1; }
+    .js .rv-blob { opacity: 0.55; }
+  }
+
+  /* ---------- Portfolio top bar (useHideOnScrollDown toggles is-hidden / is-ready) ---------- */
+  .topbar-hidden {
+    /* appearing: short pause, then a smooth ease-in-out slide and fade */
+    transition: transform 0.7s ease-in-out 0.25s, opacity 0.7s ease-in-out 0.25s;
+  }
+  .topbar-hidden.is-hidden, .js .topbar-hidden:not(.is-ready) {
+    transform: translateY(-100%);
+    opacity: 0;
+    /* hiding: starts straight away and is a little quicker */
+    transition: transform 0.4s ease-in-out 0s, opacity 0.3s ease-in-out 0s;
+  }
+  /* full-width white-to-transparent fade: solid white behind the links, then eased stops */
+  .topbar-fade::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    pointer-events: none;
+    height: 110px;
+    background: linear-gradient(to bottom,
+      #fff 0%, #fff 32%, rgba(255, 255, 255, .94) 42%, rgba(255, 255, 255, .82) 52%,
+      rgba(255, 255, 255, .64) 62%, rgba(255, 255, 255, .44) 72%, rgba(255, 255, 255, .25) 82%,
+      rgba(255, 255, 255, .1) 91%, rgba(255, 255, 255, 0) 100%);
+  }
+  @media (max-width: 1023px) {
+    .topbar-fade::before { height: 104px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .topbar-hidden { transition: none; }
+  }
+
+  /* ---------- Portfolio dock (Dock.tsx). Night = white ink; day (and below the hero) = #656998 ink ---------- */
+  /* Sizes: from 1024px up the dock is 1/3 of the window wide, in Figma proportions (--u = one Figma px of the
+     480px dock), until it is 87px high; below 1024px a fixed compact dock. Icons never exceed 36px. */
+  .dock {
+    --u: min(100vw / 1440, 87px / 84);
+    --dock-top: calc(var(--u) * 43);
+    --dock-bottom: calc(var(--u) * 8);   /* docked at the bottom while scrolling (/new) */
+    --dock-h: calc(var(--u) * 84);
+    --dock-r: calc(var(--u) * 38);
+    --dock-pad: calc(var(--u) * 27.5);
+    --dock-slot: calc(var(--u) * 85);
+    --dock-slot-h: calc(var(--u) * 50);
+    --dock-icon: min(var(--u) * 36, 36px);
+    --dock-icon-dy: calc(var(--u) * 3.5);
+    /* the glow: Figma's Ellipse 3, 85 x 50 at (19, 15) in the dock, i.e. 8.5 left of its icon's slot */
+    --dock-glow-w: calc(var(--u) * 85);
+    --dock-glow-h: calc(var(--u) * 50);
+    --dock-glow-top: calc(var(--u) * 15);
+    --dock-glow-dx: calc(var(--u) * 8.5);
+    /* the glass bending it (Dock.tsx): half-height of a rim glint, width of the hazy end cap */
+    --dock-glint-h: calc(var(--u) * 4);
+    --dock-cap-w: calc(var(--u) * 92);
+  }
+  @media (max-width: 1023px) {
+    .dock {
+      --dock-top: 16px;
+      --dock-bottom: calc(16px + env(safe-area-inset-bottom));
+      --dock-h: 64px;
+      --dock-r: 32px;
+      --dock-pad: 16px;
+      /* 60px slots (332px dock), narrower on phones under ~364px so the dock keeps a 16px gutter */
+      --dock-slot: min(60px, (100vw - 64px) / 5);
+      --dock-slot-h: 36px;
+      --dock-icon: min(28px, var(--dock-slot) - 16px);
+      --dock-icon-dy: 0px;
+      /* the same Figma proportions, scaled to the compact dock */
+      --dock-glow-w: var(--dock-slot);
+      --dock-glow-h: calc(var(--dock-h) * 50 / 84);
+      --dock-glow-top: calc(var(--dock-h) * 15 / 84);
+      --dock-glow-dx: calc(var(--dock-slot) * 0.1);
+      --dock-glint-h: calc(var(--dock-h) * 4 / 84);
+      --dock-cap-w: calc(var(--dock-pad) + var(--dock-slot) * 0.75);
+    }
+  }
+  .dock[data-theme="night"] {
+    --dock-ink: #fff;
+    --dock-logo-shadow: #a6a7b5;
+    --dock-glow: radial-gradient(closest-side, #c6c9f7 0%, rgb(198 247 223 / 0.45) 32%, rgb(198 201 247 / 0) 93%);
+  }
+  .dock[data-theme="day"] {
+    --dock-ink: #656998;
+    --dock-logo-shadow: #676dc1;
+    --dock-glow: radial-gradient(closest-side, #74f1ea 0%, rgb(161 152 243 / 0.81) 53%, rgb(198 201 247 / 0) 93%);
+  }
+  /* Under the glass, plain CSS so every engine draws the same: the crisp glow, the warm glints its light
+     makes on the top and bottom rim (Figma's dispersion), and the milky haze the bend spreads into an end cap */
+  .dock-glow { background: var(--dock-glow); filter: brightness(1.15); }
+  .dock-glint {
+    background: radial-gradient(closest-side, rgb(255 226 192 / 0.95), rgb(255 206 172 / 0.35) 60%, rgb(255 206 172 / 0) 100%);
+  }
+  .dock-cap {
+    background:
+      radial-gradient(70% 60% at 30% 50%, rgb(150 152 172 / 0.28), rgb(150 152 172 / 0) 100%),
+      linear-gradient(to right, rgb(200 200 220 / 0.2), rgb(200 200 220 / 0.17) 78%, rgb(200 200 220 / 0) 100%);
+  }
+  .dock-cap-end { scale: -1 1; }
+  /* liquid glass: 20% white, no frost (Figma frost 0), soft depth, and a colour fringe just inside the rim
+     (Figma dispersion: warm on the lit top-left, cool on the bottom-right) */
+  .dock-glass {
+    background: var(--color-dock-glass);
+    box-shadow:
+      inset 1.5px 1.5px 1px -0.5px rgb(255 196 170 / 0.35),
+      inset -1.5px -1.5px 1px -0.5px rgb(160 190 255 / 0.35),
+      inset 0 0 12px rgb(255 255 255 / 0.06),
+      0 10px 30px rgb(6 8 40 / 0.18);
+  }
+  /* Chromium (Dock.tsx sets data-refract): the rim bends and fringes whatever is behind it, like Figma's glass */
+  .dock-glass[data-refract] { -webkit-backdrop-filter: url(#dock-refract); backdrop-filter: url(#dock-refract); }
+  /* the light on the glass (Figma light -45deg, 80%): a bright band along the top-left curve of the rim and a
+     softer one along the bottom-right, fading round the sides */
+  .dock-sheen {
+    padding: calc(var(--dock-h) * 3 / 84);
+    background:
+      radial-gradient(40% 90% at 6% 8%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 100%),
+      radial-gradient(40% 90% at 94% 92%, rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    filter: blur(calc(var(--dock-h) * 0.8 / 84));
+  }
+  .dock-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(110deg,
+      rgb(255 255 255 / 0.45) 0%, rgb(255 255 255 / 0.18) 18%, rgb(255 255 255 / 0.1) 40%,
+      rgb(255 255 255 / 0.1) 62%, rgb(255 255 255 / 0.22) 84%, rgb(255 255 255 / 0.45) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  /* the owner's icon SVGs are white strokes: used as masks so the ink follows the theme */
+  .dock-icon {
+    background-color: var(--dock-ink);
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+    transition: background-color 0.3s ease;
+  }
+  /* Figma logo: a blurred copy 6px below (σ 1.9). On a wrapper, since a filter runs before the mask */
+  .dock-logo { filter: drop-shadow(0 6px 3.8px var(--dock-logo-shadow)); }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-icon { transition: none; }
+  }
+
+  /* ---------- Portfolio /new, night: the page below the intro is #060821 (PortfolioPage data-surface) ---------- */
+  /* Re-points the shared ink tokens for everything inside, so Text/Pill variants need no night branch.
+     Same blue-tinted white family as the introduction's night text (Introduction.tsx). */
+  [data-surface="night"] {
+    --color-ink: rgb(255 255 255 / 0.87);       /* heading/bold ≈ #dfdfe2 on #060821, ~14.7:1 */
+    --color-ink-soft: rgb(211 242 254 / 0.87);  /* body         ≈ #b8d4e1 on #060821, ~12.6:1 */
+    --color-muted: rgb(211 242 254 / 0.6);      /* dim          ≈ #8194a6 on #060821,  ~6.3:1 */
+    /* the navy day shot shadow vanishes on #060821: a faint light rim plus a deep black drop */
+    --shot-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 36px -10px rgb(0 0 0 / 0.7);
+    --float-shadow: drop-shadow(0 26px 28px rgb(0 0 0 / 0.6)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.4));
+    --card-lift: drop-shadow(0 16px 22px rgb(0 0 0 / 0.55));
+    /* chips: grey with white text (owner, 2026-11-30) */
+    --color-chip: #3a3c4a;
+    --color-chip-ink: #ffffff;
+    color: var(--color-ink-soft);
+  }
+
+  /* ---------- Case-study screenshots (Screenshot.tsx): one shadow for every frame, never baked into the image ---------- */
+  /* A plain rule rather than a --shadow-* theme token: Tailwind v4 inlines theme shadows into its utilities, so a
+     scoped override (night, above) could not reach them. */
+  .shot-shadow { box-shadow: var(--shot-shadow, 0 2px 6px rgb(9 20 50 / 0.08), 0 14px 32px -10px rgb(9 20 50 / 0.22)); }
+  /* Watch satellites (Screenshot frame="float"): a soft shadow that follows the product's outline, falling straight
+     down (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md) */
+  .float-shadow { filter: var(--float-shadow, drop-shadow(0 22px 24px rgb(9 20 50 / 0.20)) drop-shadow(0 6px 8px rgb(9 20 50 / 0.12))); }
+  /* Landed "I believe" cards (BeliefCards.tsx): on hover-capable devices a 6px lift and a deeper shadow; reduced
+     motion keeps only the shadow. `translate` composes with the inline rotate. */
+  .belief-card { transition: translate 300ms ease-out, filter 300ms ease-out; }
+  @media (hover: hover) {
+    .belief-card:hover { translate: 0 -6px; filter: var(--card-lift, drop-shadow(0 14px 18px rgb(9 20 50 / 0.22))); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .belief-card { transition: none; }
+    .belief-card:hover { translate: none; }
+  }
+
+  /* Folder cards at rest in the folder (FolderAssembly.tsx): on hover-capable devices the picture rises straight up the
+     screen (--lift-x/-y, set per card against its rotation) out of the folder; reduced motion keeps it still. */
+  .folder-card-lift { transition: translate 300ms ease-out; }
+  @media (hover: hover) {
+    .folder-card:hover .folder-card-lift { translate: var(--lift-x) var(--lift-y); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .folder-card-lift { transition: none; }
+    .folder-card:hover .folder-card-lift { translate: none; }
+  }
+
+  /* ---------- Portfolio /new: dock hover, click glow, satellites
+     (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md) ---------- */
+  /* Dock hover (Dock.tsx data-hover): every item grows; "pop" (opens a new tab, desktop) also rises partly out of the
+     glass, tilted 20deg; every item shows a dot travelling its outline. Keyboard focus gets the same. */
+  .dock-icon-motion {
+    --dock-hover-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: scale 0.22s var(--dock-hover-ease), rotate 0.22s var(--dock-hover-ease), transform 0.22s var(--dock-hover-ease);
+  }
+  .dock-orbit { opacity: 0; transition: opacity 0.15s ease; }
+  .dock a[data-hover]:focus-visible .dock-icon-motion { scale: 1.3; }
+  .dock a[data-hover]:focus-visible .dock-orbit { opacity: 1; }
+  .dock a[data-hover="pop"]:focus-visible .dock-icon-motion { transform: translateY(calc(var(--dock-icon) * -0.45)); rotate: 20deg; }
+  @media (hover: hover) {
+    .dock a[data-hover]:hover .dock-icon-motion { scale: 1.3; }
+    .dock a[data-hover]:hover .dock-orbit { opacity: 1; }
+    .dock a[data-hover="pop"]:hover .dock-icon-motion { transform: translateY(calc(var(--dock-icon) * -0.45)); rotate: 20deg; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock-icon-motion { transition: none; }
+    .dock a[data-hover="pop"]:hover .dock-icon-motion,
+    .dock a[data-hover="pop"]:focus-visible .dock-icon-motion { transform: none; rotate: none; }
+  }
+
+  /* Click on a non-actionable spot (useClickFeedback, ClickGlowLayer): white in night, light blue in day */
+  .click-glow {
+    position: absolute;
+    width: var(--glow-size);
+    height: var(--glow-size);
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--glow-bg);
+    opacity: 0;
+  }
+
+  /* Case-study satellites (Satellites.tsx): hidden until their centre reaches mid-viewport, then they slide in from
+     their own side (120 canvas px); reduced motion fades only */
+  .sat-reveal { opacity: 0; transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .sat-reveal[data-side="left"] { transform: translateX(-120px); }
+  .sat-reveal[data-side="right"] { transform: translateX(120px); }
+  .sat-reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .sat-reveal, .sat-reveal[data-side] { transform: none; transition: opacity 0.3s ease; }
+  }
+
+  /* ---------- Portfolio introduction (Introduction.tsx) ---------- */
+  /* ---------- Portfolio /new loader (PageLoader.tsx): the core breathes while the satellite orbits ---------- */
+  .loader-core { transform-box: fill-box; transform-origin: center; animation: loader-core 1.4s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .loader-core { animation-duration: 2.4s; }   /* the satellite is hidden; a slow pulse is the only motion */
+  }
+
+  .intro-caret { animation: intro-caret 1.06s steps(1) infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .intro-caret { animation: none; }
+  }
+  @media (max-width: 1023px) {
+    .intro-column {
+      padding-top: 32px;
+      padding-left: max(20px, env(safe-area-inset-left));
+      padding-right: max(20px, env(safe-area-inset-right));
+    }
+  }
+  /* phones: left-aligned on the mobile portfolio's 16px gutter (the companion rests at the bottom right) */
+  @media (max-width: 760px) {
+    .intro-column {
+      padding-top: 24px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+    }
+  }
+}
+
+/* The only global rules, scoped to the page that is mounted (useDocumentMeta sets data-site). */
+@layer base {
+  html[data-site] { color-scheme: only light; }
+  html[data-site] body { background: #fff; -webkit-font-smoothing: antialiased; }
+
+  html[data-site="portfolio"] { scroll-behavior: smooth; }
+  /* /new on a fine pointer: the YOU cursor (UserCursor.tsx) replaces the system cursor, links and text included */
+  html[data-you-cursor], html[data-you-cursor] * { cursor: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-site="portfolio"] { scroll-behavior: auto; }
+  }
+
+  html[data-site="resume"] { -webkit-text-size-adjust: 100%; }
+  /* keep every colour, line, pill and icon in print */
+  html[data-site="resume"] *, html[data-site="resume"] *::before, html[data-site="resume"] *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  @media screen {
+    /* one scrollbar only: 'clip' trims the overflowing blobs without making <body> a scroll container */
+    html[data-site="resume"] { overflow-x: clip; }
+    html[data-site="resume"] body { overflow: clip; }
+  }
+  @media print {
+    html[data-site="resume"], html[data-site="resume"] body {
+      width: 794px;
+      background: #fff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    html[data-site="resume"] a { color: inherit !important; }
+  }
+  @supports (font: -apple-system-body) {
+    @media print {
+      html[data-site="resume"], html[data-site="resume"] body { width: 872px; }
+    }
+  }
+}

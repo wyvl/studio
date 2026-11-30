@@ -1,0 +1,85 @@
+#root {
+}
+
+.isloadingWrapper{
+  background: #def8fa;
+  background: linear-gradient(-45deg, #B8D9F2, #C4EFF2, #F2EFB1, #E8D1A9);
+  background-size: 400% 400%;
+	animation: gradient 10s ease infinite;
+}
+
+@keyframes gradient {
+	0% {
+		background-position: 0% 50%;
+	}
+	50% {
+		background-position: 100% 50%;
+	}
+	100% {
+		background-position: 0% 50%;
+	}
+}
+
+.vibur-regular {
+  font-family: "Vibur", cursive;
+  font-weight: 300;
+  font-style: normal;
+}
+
+.noto-serif-tc-400 {
+  font-family: "Noto Serif TC", serif;
+  font-optical-sizing: auto;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.sacramento-regular {
+  font-family: "Sacramento", cursive;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.gradient-white {
+  /* Gradient from transparent at top to white at bottom */
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, #ffffff 100%);
+}
+
+.gradient-blue {
+  /* Gradient from transparent at top to white at bottom */
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, #78c5ee 100%);
+}
+
+
+h1 {
+  font-weight: 900;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1px;
+}
+
+.ios-datetime-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 16px;
+}
+
+.rsvp-card-stage {
+  perspective: 1800px;
+}
+
+.rsvp-card-face {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 460ms ease;
+  will-change: transform, opacity;
+}
+
+.rsvp-card-face--hidden {
+  opacity: 0;
+  transform: rotateY(90deg) scale(0.98);
+}

@@ -1,0 +1,38 @@
+/* Tailwind entry for app.html (wedding invitation + event app). The portfolio + resume entry
+   (site.html) has its own, src/shared/site/site.css; each scans only its own folders. */
+@import "tailwindcss" source(none);
+@source ".";
+@source "../../wedding-invitation";
+@source "../../wedding-event-app";
+
+@theme {
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/* iOS Safari zooms the page on focus when an input's font-size is under 16px. */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* Loading placeholder for media that hasn't decoded yet (e.g. feed photos). */
+@utility shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-gray-200) 20%,
+    var(--color-gray-100) 40%,
+    var(--color-gray-200) 60%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}

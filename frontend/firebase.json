@@ -1,0 +1,116 @@
+{
+  "hosting": {
+    "public": "dist",
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store, no-cache, must-revalidate, max-age=0"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(png|jpg|jpeg|gif|svg|webp|avif|ico|mp4|mov|webm|mp3|m4a|ogg)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=3600"
+          }
+        ]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
+      },
+      {
+        "source": "/media-sw.js",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-store, no-cache, must-revalidate, max-age=0"
+          }
+        ]
+      }
+    ],
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/_Depreciated*"
+    ],
+    "trailingSlash": false,
+    "redirects": [
+      {
+        "source": "/user-pics/:file",
+        "destination": "/wedding-event-app/user-pics/:file",
+        "type": 301
+      },
+      {
+        "source": "/portfolio/portfolio.html",
+        "destination": "/",
+        "type": 302
+      },
+      {
+        "source": "/portfolio/portfolio-design.html",
+        "destination": "/design",
+        "type": 302
+      },
+      {
+        "source": "/portfolio/resume.html",
+        "destination": "/resume",
+        "type": 302
+      },
+      {
+        "source": "/portfolio/resume-design.html",
+        "destination": "/design/resume",
+        "type": 302
+      },
+      {
+        "source": "/portfolio/resume-referee.html",
+        "destination": "/resume",
+        "type": 302
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/",
+        "destination": "/site.html"
+      },
+      {
+        "source": "/design",
+        "destination": "/site.html"
+      },
+      {
+        "source": "/new",
+        "destination": "/site.html"
+      },
+      {
+        "source": "/resume",
+        "destination": "/site.html"
+      },
+      {
+        "source": "/design/resume",
+        "destination": "/site.html"
+      },
+      {
+        "source": "/wedding-invitation",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/wedding-event-app",
+        "destination": "/app.html"
+      }
+    ]
+  }
+}
