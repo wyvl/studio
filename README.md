@@ -26,7 +26,7 @@ I used Claude Code in a spec-driven workflow. For each feature, I first defined 
 
 ## Built with
 
-React · TypeScript · Vite · Tailwind CSS · Motion · Firebase · Claude Code · Procreate
+React · TypeScript · Vite · Tailwind CSS · Motion · [React Bits](https://reactbits.dev) · Firebase · Claude Code · Procreate
 
 ## Run it locally
 
@@ -41,6 +41,28 @@ npm install
 ```bash
 npm run dev
 ```
+
+## License & usage
+
+### Illustrations
+
+🅭🅯🄏⊜ **CC BY-NC-ND 4.0**
+
+The original illustrations, drawn in Procreate by Vivian Lee, are licensed under the [Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License](https://creativecommons.org/licenses/by-nc-nd/4.0/) (CC BY-NC-ND 4.0).
+
+You may copy and share them in any medium or format, as long as you follow these terms:
+
+- 🅯 **BY (Attribution)**: credit Vivian Lee as the creator.
+- 🄏 **NC (NonCommercial)**: use them only for non-commercial purposes, meaning not mainly for commercial advantage or payment.
+- ⊜ **ND (NoDerivatives)**: share them unchanged. You may not distribute edited, remixed or adapted versions.
+
+See the [license deed](https://creativecommons.org/licenses/by-nc-nd/4.0/) for the full terms.
+
+### Code and designs
+
+© Vivian Lee. All rights reserved. The code is shared here for viewing only.
+
+**Like the illustration style?** I'm available for commissions. Get in touch on [LinkedIn](https://www.linkedin.com/in/wyvl-vivian/).
 
 ---
 
