@@ -1,6 +1,7 @@
 // Device and browser frames that case-study screenshots sit in (Screenshot.tsx) — and the intro folder's cards.
 // docs/designs/2026-11-29-portfolio-case-study-frames-day-colours-folder-size.md
 
+// iPhone mockup from https://www.figma.com/community/file/1245067809749153743/iphone-mockups (credited in README.md).
 // The iPhone 14 mockup: the image size and its transparent screen, in image px. Screen aspect 704/1522 ≈ 0.4626.
 export const IPHONE_FRAME = {
   src: "/portfolio/images/Iphone%2014.png",   // the file is "Iphone 14.png"
@@ -11,6 +12,7 @@ export const IPHONE_FRAME = {
   outerRadius: "15% / 7.4%",    // the device outline, for the shadow box
 } as const;
 
+// Browser frame from https://www.figma.com/community/file/1151134505891905844/browser-frame-mockup (credited in README.md).
 // Browser window (Figma PGBi7arDanGS3STM0EuQJO › redesign › "web browser light" 528:8542 / "web browser dark" 528:8543),
 // 1440 × 950. Design px; the screenshot is the inner Frame (1424 wide), so Screenshot.tsx sets --wu = 1/1424 of the
 // screenshot's rendered width and every length below is × --wu.

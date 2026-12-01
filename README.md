@@ -73,7 +73,8 @@ See the [license deed](https://creativecommons.org/licenses/by-nc-nd/4.0/) for t
 ### Third-party assets
 
 - **Game icons:** [Feather](https://feathericons.com) by Cole Bemis, used under the MIT License (full notice below).
-- **Sound effects:** thank you to [Kenney](https://kenney.nl) for the [Interface Sounds](https://kenney.nl/assets/interface-sounds) pack (CC0), used for the portfolio's typing and game sounds, and to [oxidvideos](https://pixabay.com/users/oxidvideos-37598254/) on [Pixabay](https://pixabay.com) for the case-study image slide-in and folder fall-out sounds (Pixabay Content License).
+- **Device and browser mockups:** the case studies' iPhone frame comes from the [iPhone Mockups](https://www.figma.com/community/file/1245067809749153743/iphone-mockups) Figma Community file, and the browser window frame from the [Browser Frame Mockup](https://www.figma.com/community/file/1151134505891905844/browser-frame-mockup) Figma Community file. Thank you to their creators.
+- **Sound effects:** thank you to [Kenney](https://kenney.nl) for the [Interface Sounds](https://kenney.nl/assets/interface-sounds) pack (CC0), used for the portfolio's typing and game sounds, and to [oxidvideos](https://pixabay.com/users/oxidvideos-37598254/) on [Pixabay](https://pixabay.com) for the case-study image slide-in and folder fall-out sounds, and to [SoundReality](https://pixabay.com/users/soundreality-31074404/) on Pixabay for [Unknown Orbit](https://pixabay.com/sv/sound-effects/musikalisk-unknown-orbit-143964/), the hero's orbit loop (both Pixabay Content License).
 
 <details>
 <summary>Feather license</summary>

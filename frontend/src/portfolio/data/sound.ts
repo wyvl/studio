@@ -1,5 +1,5 @@
 // Portfolio sound effects (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md).
-// The owner's own mp3s (slide-in, orbit), go-in.mp3 and fall-off.mp3 by oxidvideos on Pixabay (Pixabay Content License; credited in README.md), plus Kenney "Interface Sounds" clips (CC0; credited in README.md; the
+// The owner's own slide-in mp3, orbit.mp3 ("Unknown Orbit" by SoundReality on Pixabay), go-in.mp3 and fall-off.mp3 by oxidvideos on Pixabay (Pixabay Content License; credited in README.md), plus Kenney "Interface Sounds" clips (CC0; credited in README.md; the
 // pack's License.txt is kept as sounds/KENNEY-LICENSE.txt). The Kenney clips are trimmed, peak-normalised (−3 dBFS)
 // 16-bit WAVs: tiny, playable everywhere, and free of the leading encoder silence AAC / MP3 add to 10ms clicks.
 // Sources: type-1 ← click_001, type-2 ← select_002, type-3 ← select_007 (fuller 26–46ms key clicks), game-jump ← switch_006, game-catch ← glass_001,
