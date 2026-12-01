@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useMotionValue } from "motion/react";
-import { ACTIONABLE, CURSOR_LABEL_ATTR, DEFAULT_CURSOR_LABEL } from "../data/cursor";
+import { ACTIONABLE, CURSOR_LABEL_ATTR, DEFAULT_CURSOR_LABEL, SOUND_HINT_LABEL } from "../data/cursor";
+import { isSoundEnabled, isSoundUnlocked } from "../utils/sound";
 
 // The YOU cursor replaces the system cursor only for a hovering fine pointer, and never in forced colors.
 const FINE = "(hover: hover) and (pointer: fine)";
@@ -24,15 +25,23 @@ export function useYouCursorEnabled(): boolean {
 // leaves the window, the window loses focus, the tab is hidden or a touch/pen takes over; the next mouse move places
 // it first, then shows it (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §6).
 // Over an actionable element `hovering` is 1 and `label` is its data-cursor-label (or "YOU") (§1).
+// Until the first click / key press (while sound is on) the resting label is SOUND_HINT_LABEL instead of "YOU".
 export default function useYouCursor(hotspot: { x: number; y: number }) {
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
   const visible = useMotionValue(0);
   const hovering = useMotionValue(0);
-  const label = useMotionValue<string>(DEFAULT_CURSOR_LABEL);
+  const label = useMotionValue<string>(isSoundEnabled() && !isSoundUnlocked() ? SOUND_HINT_LABEL : DEFAULT_CURSOR_LABEL);
 
   useEffect(() => {
+    let resting = label.get() === SOUND_HINT_LABEL ? SOUND_HINT_LABEL : DEFAULT_CURSOR_LABEL;
     const hide = () => visible.set(0);
+    // the first gesture unlocks audio (useSoundUnlock): the hint has done its job
+    const onGesture = () => {
+      if (resting === DEFAULT_CURSOR_LABEL) return;
+      resting = DEFAULT_CURSOR_LABEL;
+      if (label.get() === SOUND_HINT_LABEL) label.set(DEFAULT_CURSOR_LABEL);
+    };
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       x.set(e.clientX - hotspot.x);
@@ -45,6 +54,7 @@ export default function useYouCursor(hotspot: { x: number; y: number }) {
       if (e.pointerType === "mouse" && e.relatedTarget === null) hide();
     };
     const onDown = (e: PointerEvent) => {
+      onGesture();
       if (e.pointerType !== "mouse") hide();
     };
     const onVisibility = () => {
@@ -53,7 +63,7 @@ export default function useYouCursor(hotspot: { x: number; y: number }) {
     const onOver = (e: PointerEvent) => {
       const target = e.target instanceof Element ? e.target.closest(ACTIONABLE) : null;
       hovering.set(target ? 1 : 0);
-      label.set(target?.getAttribute(CURSOR_LABEL_ATTR) || DEFAULT_CURSOR_LABEL);
+      label.set(target?.getAttribute(CURSOR_LABEL_ATTR) || resting);
     };
 
     window.addEventListener(moveEvent, onMove as EventListener, { passive: true });
@@ -61,8 +71,10 @@ export default function useYouCursor(hotspot: { x: number; y: number }) {
     document.addEventListener("pointerdown", onDown, { passive: true });
     document.addEventListener("pointerover", onOver, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("keydown", onGesture, { capture: true, passive: true });
     window.addEventListener("blur", hide);
     return () => {
+      document.removeEventListener("keydown", onGesture, true);
       window.removeEventListener(moveEvent, onMove as EventListener);
       document.removeEventListener("pointerout", onOut);
       document.removeEventListener("pointerdown", onDown);

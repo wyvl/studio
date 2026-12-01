@@ -37,7 +37,41 @@ function popScale(t: number): number {
   const u = (t - 0.45) / 0.55;
   return 1 + (A.popOvershoot - 1) * Math.exp(-4 * u) * Math.cos(1.5 * Math.PI * u);
 }
-const finalAngle = (j: number) => deg((j - (N - 1) / 2) * GAME.finalStep);   // j = 0 leftmost
+const finalAngle = (j: number, step: number) => deg((j - (N - 1) / 2) * step);   // j = 0 leftmost
+
+// The finished row has to fit the visible part of the stage (phones see only the middle of it): the spread narrows
+// until the outer labels are on screen. Desktop keeps GAME.finalStep. Sizes are the labels' layout boxes, game px.
+type Spread = { step: number; w: number[]; h: number };
+function spreadFor(xMin: number, w: number[], h: number): Spread {
+  const half = (N - 1) / 2;
+  const outer = Math.max(w[0], w[N - 1]);
+  const room = (E.cx - xMin - outer / 2 - GAME.finalFit.margin) / E.rx;
+  const maxDeg = room >= 1 ? 90 : (Math.asin(Math.max(0, room)) * 180) / Math.PI;
+  return { step: Math.min(GAME.finalStep, maxDeg / half), w, h };
+}
+
+// Each label sits under its dot; where it would touch the label nearer the centre (phones, where the row is narrow),
+// it steps down below it, so the labels fan out under the arc instead of overlapping. Placed centre-out.
+function labelSpots(sp: Spread): Pt[] {
+  const F = GAME.finalFit;
+  const mid = (N - 1) / 2;
+  const gap = Math.max(GAME.labelGap, GAME.dot.r + sp.h / 2 + 4);   // clear of the dot whatever the font size
+  const spots: Pt[] = [];
+  const order = Array.from({ length: N }, (_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  for (const j of order) {
+    const theta = finalAngle(j, sp.step);
+    const base = pointAt(E, theta);
+    const n = normalAt(E, theta);
+    const p = { x: base.x - n.x * gap, y: base.y - n.y * gap };
+    const inner = j < mid ? j + 1 : j - 1;
+    const q = spots[inner];
+    if (q && Math.abs(p.x - q.x) < (sp.w[j] + sp.w[inner]) / 2 + F.labelPad) {
+      p.y = Math.max(p.y, q.y + sp.h + F.rowGap + 2 * C.float.amp);   // + the float, so they never touch mid-bob
+    }
+    spots[j] = p;
+  }
+  return spots;
+}
 
 // The footer orbit game's loop (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md, F4).
 // Space / tap / click makes every dot jump together; an icon riding the lifted track is caught when an airborne dot
@@ -55,6 +89,7 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
   );
   const lap = useMemo(() => lapSeconds(track, range, GAME.speed), [track, range]);
 
+  const spread = useRef<{ key: string; sp: Spread; spots: Pt[] } | null>(null);
   const g = useRef({
     phase: (reduced ? "done" : "idle") as GamePhase,
     now: 0,            // game clock, ms (advances only while running)
@@ -92,6 +127,17 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
       const dotSize = GAME.dot.r * 2 * k;
       const finished = s.phase === "completing" || s.phase === "done";
       const L = s.completeAt;
+      const key = `${view.xMin}|${k}`;
+      if (finished && spread.current?.key !== key) {
+        const w = Array.from({ length: N }, (_, j) => labelEls[j]?.offsetWidth ?? 0);
+        const h = labelEls[0]?.offsetHeight ?? 0;
+        if (h > 0) {
+          const sp = spreadFor(view.xMin, w, h);
+          spread.current = { key, sp, spots: labelSpots(sp) };
+        }
+      }
+      const sp = spread.current?.sp ?? { step: GAME.finalStep, w: [], h: 0 };
+      const spots = spread.current?.spots ?? [];
 
       // icons
       for (let i = 0; i < N; i++) {
@@ -146,10 +192,12 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
         const shift = easeInOut(clamp01((now - dot.movedAt) / A.slideMs));
         const base = playAngle(dot.prevK) + (playAngle(dot.k) - playAngle(dot.prevK)) * shift;
         let theta = base;
+        let settle = 0;
         if (finished) {
           const j = N - 1 - dot.k;
           const t = easeInOut(clamp01((now - L - j * C.settleStaggerMs) / C.settleMs));
-          theta = base + (finalAngle(j) - base) * t;
+          theta = base + (finalAngle(j, sp.step) - base) * t;
+          settle = t;
         }
         let p = liftedAt(E, theta, h);
         const age = now - dot.addedAt;
@@ -159,7 +207,8 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
           p = { x: dot.from.x + (p.x - dot.from.x) * t, y: dot.from.y + (p.y - dot.from.y) * t };
         }
         positions[d] = p;
-        let scale = 1;
+        // phones: the settled dots shrink back to their design size (the play-time grow is for tapping)
+        let scale = 1 + (1 / k - 1) * settle;
         const pa = (now - s.pulseAt) / C.absorbMs;
         if (d === s.pulseDot && pa >= 0 && pa < 1) scale = 1 + (C.pulseScale - 1) * Math.sin(Math.PI * pa);
         if (dot.from && age < A.popMs) scale *= popScale(clamp01(age / A.popMs));
@@ -179,10 +228,8 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
           el.style.opacity = "0";
           continue;
         }
-        const theta = finalAngle(j);
-        const base = pointAt(E, theta);
-        const n = normalAt(E, theta);
-        const gap = GAME.labelGap * Math.max(1, k * 0.9);
+        const spot = spots[j];
+        if (!spot) continue;
         let o = 1;
         let rise = 0;
         if (s.phase === "completing") {
@@ -193,11 +240,11 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
         const float =
           s.phase === "done" && !reduced ? C.float.amp * Math.sin((2 * Math.PI * realMs) / 1000 / C.float.periodSec + j * 0.9) : 0;
         el.style.opacity = String(o);
-        el.style.transform = `translate(${base.x - n.x * gap}px, ${base.y - n.y * gap + rise + float}px) translate(-50%, -50%)`;
+        el.style.transform = `translate(${spot.x}px, ${spot.y + rise + float}px) translate(-50%, -50%)`;
       }
       return positions;
     },
-    [els, view.k, track, range, lap, reduced],
+    [els, view.k, view.xMin, track, range, lap, reduced],
   );
 
   // ---------- rules ----------
@@ -263,7 +310,7 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
         if (!s.chimed && s.now >= L + C.labelsAtMs) {
           s.chimed = true;
           playSound("gameComplete");
-          setAnnounce(`All five caught: ${GAME_ICONS.map((ic) => ic.label.replace(/[<>]/g, "").trim()).join(", ")}.`);
+          setAnnounce(`All ${N} caught: ${GAME_ICONS.map((ic) => ic.label.replace(/[<>]/g, "").trim()).join(", ")}.`);
         }
         if (s.now >= L + C.doneAtMs) setPhaseBoth("done");
       }

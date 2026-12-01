@@ -4,6 +4,9 @@
 export const ACTIONABLE = 'a[href], button:not(:disabled), [role="button"], [data-cursor-label]';
 export const CURSOR_LABEL_ATTR = "data-cursor-label";
 export const DEFAULT_CURSOR_LABEL = "YOU";
+// Before the visitor's first click / tap / key (the gesture that unlocks audio), the YOU pill reads this instead of
+// "YOU" (only while sound is on; owner, 2026-12-01).
+export const SOUND_HINT_LABEL = "Tap for sound";
 export const FOLDER_CARD_LABEL = "Check this out";
 export const DEMO_LINK_LABEL = "Open Live Demo";
 export const HOLD_CURSOR_LABEL = "Hold & drag";

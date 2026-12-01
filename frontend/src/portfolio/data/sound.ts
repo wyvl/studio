@@ -3,7 +3,7 @@
 // pack's License.txt is kept as sounds/KENNEY-LICENSE.txt). The Kenney clips are trimmed, peak-normalised (−3 dBFS)
 // 16-bit WAVs: tiny, playable everywhere, and free of the leading encoder silence AAC / MP3 add to 10ms clicks.
 // Sources: type-1 ← click_001, type-2 ← select_002, type-3 ← select_007 (fuller 26–46ms key clicks), game-jump ← switch_006, game-catch ← glass_001,
-// game-complete ← confirmation_004, game-appear ← select_001 (picked by measurement; swap by ear).
+// game-complete ← confirmation_004, game-appear ← select_001 (picked by measurement; swap by ear), folder-open ← bong_001 (owner's pick).
 // dock-hover and dock-click are synthesised placeholders (generated sine + noise, no licence); swap by ear.
 // A clip that is missing or fails to decode is skipped silently (one console warning), so a cue whose file
 // hasn't been added yet simply plays nothing.
@@ -20,6 +20,7 @@ export const SOUNDS = {
   dockHover: ["/portfolio/sounds/dock-hover.wav"],
   dockClick: ["/portfolio/sounds/dock-click.wav"],
   cardLand: ["/portfolio/sounds/fall-off.mp3"],   // the images falling out of the folder
+  folderOpen: ["/portfolio/sounds/folder-open.wav"],   // the folder's flap tipping open (not on the close)
 } as const;
 
 export type SoundId = keyof typeof SOUNDS;
@@ -40,6 +41,7 @@ export const SOUND = {
     caseImage: { gain: 0.03, rate: [0.96, 1.04], voices: 2, minIntervalMs: 250 },   // once per case-study reveal, at its first screenshot; go-in.mp3 is ~10 dB louder (RMS) than slide-in.mp3
     dockHover: { gain: 0.08, rate: [0.96, 1.04], voices: 2, minIntervalMs: 60 },
     dockClick: { gain: 0.2, voices: 1, minIntervalMs: 0 },
+    folderOpen: { gain: 0.15, voices: 1, minIntervalMs: 300 },   // bong_001 (Kenney); swap gain by ear
     cardLand: { gain: 0.05, voices: 4, minIntervalMs: 0 },   // each spilled card landing; pitch from cardLandRates (fall-off.mp3; owner, 2026-12-01: too loud at 0.1)
     // game cues (owner, 2026-12-01: too loud; roughly halved)
     gameJump: { gain: 0.12, voices: 1, minIntervalMs: 80 },

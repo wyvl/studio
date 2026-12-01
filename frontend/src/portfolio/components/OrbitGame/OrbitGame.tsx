@@ -97,8 +97,8 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
   return (
     <footer aria-label="Footer" className="relative overflow-hidden select-none" style={{ height, background }}>
       <p className="sr-only">
-        A small game: press Space or tap to make the dots jump and catch the five icons orbiting the line: customer, explore,
-        define, design and engineer.
+        A small game: press Space or tap to make the dots jump and catch the seven icons orbiting the line: customer, explore,
+        define, design, validate, engineer and measure.
       </p>
       <p aria-live="polite" className="sr-only">
         {announce}
@@ -210,7 +210,7 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
               labels.current[i] = el;
             }}
             className="absolute top-0 left-0 whitespace-nowrap text-white opacity-0"
-            style={{ fontSize: fontPx(12, 11, s) }}
+            style={{ fontSize: fontPx(12, 10, s) }}
           >
             {ic.label}
           </span>

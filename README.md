@@ -15,6 +15,19 @@ https://github.com/user-attachments/assets/29ee658e-21c8-4e26-a52f-7e5b746005c7
 - **Portfolio**: 10 case studies, opened by a scroll-choreographed hero animation.
 - **Resume**: a web resume laid out to print cleanly.
 
+### Portfolio features
+
+- **2.5D orbit interaction**: the hero is a layered stage of orbit rings, aura and glow that tilts in depth as you move the pointer (or hold and drag on touch). An ambient orbit soundtrack fades in while the stage moves and gets louder near its centre.
+- **Character companion**: a light spirit follows you down the page. It looks toward your cursor, blinks, smiles when you interact, dozes off when you go idle, and can be grabbed and dragged anywhere before it glides home.
+- **Gameplay**: the footer is a small orbit game. Press Space (or tap) to make the dots jump and catch seven icons as they pass the top of the orbit (customer, explore, define, design, validate, engineer, measure), my process from research to shipped product. Catch them all for a celebration.
+- **Scroll-choreographed story**: a typed introduction, then a folder of project cards that rises behind "PORTFOLIO" and spills into clickable links under "I believe".
+- **"YOU" cursor**: a custom cursor with a name pill that grows and reads each link's label on hover, plus click feedback (a soft glow, or a little bob on buttons).
+- **Liquid glass dock**: navigation that refracts what's behind it (a real SVG refraction in Chromium, a drawn approximation in Safari and Firefox), with a glow that glides to the active section.
+- **Sound design**: typing, folder, dock and game sounds, spatially panned and opt-in through a sound toggle, unlocked by your first click.
+- **Depth in the case studies**: tilted screenshots in the margins slide in as you reach them and scroll at their own depth.
+- **Day and night themes** that follow your system setting.
+- **Accessible by design**: reduced motion, forced colours and touch each get their own behaviour, and the game is announced to screen readers.
+
 ## Wedding Invitation & Event App: Live Demo
 
 A mobile-first wedding experience, taken from concept to implementation.
@@ -74,7 +87,7 @@ See the [license deed](https://creativecommons.org/licenses/by-nc-nd/4.0/) for t
 
 - **Game icons:** [Feather](https://feathericons.com) by Cole Bemis, used under the MIT License (full notice below).
 - **Device and browser mockups:** the case studies' iPhone frame comes from the [iPhone Mockups](https://www.figma.com/community/file/1245067809749153743/iphone-mockups) Figma Community file, and the browser window frame from the [Browser Frame Mockup](https://www.figma.com/community/file/1151134505891905844/browser-frame-mockup) Figma Community file. Thank you to their creators.
-- **Sound effects:** thank you to [Kenney](https://kenney.nl) for the [Interface Sounds](https://kenney.nl/assets/interface-sounds) pack (CC0), used for the portfolio's typing and game sounds, and to [oxidvideos](https://pixabay.com/users/oxidvideos-37598254/) on [Pixabay](https://pixabay.com) for the case-study image slide-in and folder fall-out sounds, and to [SoundReality](https://pixabay.com/users/soundreality-31074404/) on Pixabay for [Unknown Orbit](https://pixabay.com/sv/sound-effects/musikalisk-unknown-orbit-143964/), the hero's orbit loop (both Pixabay Content License).
+- **Sound effects:** thank you to [Kenney](https://kenney.nl) for the [Interface Sounds](https://kenney.nl/assets/interface-sounds) pack (CC0), used for the portfolio's typing, folder-open and game sounds, and to [oxidvideos](https://pixabay.com/users/oxidvideos-37598254/) on [Pixabay](https://pixabay.com) for the case-study image slide-in and folder fall-out sounds, and to [SoundReality](https://pixabay.com/users/soundreality-31074404/) on Pixabay for [Unknown Orbit](https://pixabay.com/sv/sound-effects/musikalisk-unknown-orbit-143964/), the hero's orbit loop (both Pixabay Content License).
 
 <details>
 <summary>Feather license</summary>

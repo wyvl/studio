@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useTransform } from "motion/react";
 import CursorArrow from "./CursorArrow";
 import useYouCursor from "../hooks/useYouCursor";
@@ -40,6 +40,14 @@ export default function UserCursor({ reduced }: UserCursorProps) {
     const unsubs = [x.on("change", place), y.on("change", place), visible.on("change", show)];
     return () => unsubs.forEach((u) => u());
   }, [x, y, visible]);
+
+  // the first label may not be "YOU" (the sound hint): size the pill to it before the first paint
+  useLayoutEffect(() => {
+    const measure = measureRef.current;
+    if (!measure) return;
+    measure.textContent = label.get();
+    width.set(Math.max(pill.width, Math.ceil(measure.offsetWidth) + pill.padX * 2));
+  }, [label, width]);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -97,7 +105,7 @@ export default function UserCursor({ reduced }: UserCursorProps) {
           boxShadow: `inset 0 0 0 ${pill.stroke}px ${ARROW_INK.outline}`,
         }}
       >
-        <span ref={textRef}>YOU</span>
+        <span ref={textRef}>{label.get()}</span>
       </motion.div>
       {/* off-screen twin of the label, to measure the next label's width */}
       <span ref={measureRef} className={`invisible absolute top-0 left-0 ${TEXT}`} />

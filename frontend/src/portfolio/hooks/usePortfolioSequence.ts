@@ -270,7 +270,10 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
     openRef.current = opened;
     openAnim.current?.stop();
     if (reducedMV.get()) open.set(0);
-    else openAnim.current = animate(open, opened ? 1 : 0, { duration: FOLDER_OPEN.duration, ease: FOLDER_OPEN.ease });
+    else {
+      openAnim.current = animate(open, opened ? 1 : 0, { duration: FOLDER_OPEN.duration, ease: FOLDER_OPEN.ease });
+      if (opened) playSound("folderOpen");   // the open only; the close is silent
+    }
   });
   // the folder rising into the scene (pp crossing K3 going down): slide-in.mp3, once per crossing; re-armed below K3
   const riseArmed = useRef(true);

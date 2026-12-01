@@ -37,8 +37,22 @@ export function subscribeSound(cb: () => void): () => void {
 }
 const emit = () => listeners.forEach((cb) => cb());
 
+// iOS: Web Audio follows the ringer switch by default, so a phone on silent hears nothing. The "playback" audio
+// session (Safari 16.4+, secure contexts only) plays through it, but pauses other apps' audio too, so it's held
+// only while sound is on.
+function setAudioSession(on: boolean) {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  try {
+    session.type = on ? "playback" : "auto";
+  } catch {
+    // unsupported value
+  }
+}
+
 export function setSoundEnabled(on: boolean) {
   enabled = on;
+  if (ctx) setAudioSession(on);
   try {
     window.localStorage.setItem(SOUND.storageKey, on ? "on" : "off");
   } catch {
@@ -82,6 +96,7 @@ async function loadAll(c: AudioContext) {
 export function unlockSound() {
   if (typeof window === "undefined") return;
   if (!ctx) {
+    setAudioSession(enabled);   // before the context exists, so it starts in that session
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     ctx = new Ctor();
@@ -90,7 +105,9 @@ export function unlockSound() {
     master.connect(ctx.destination);
     ctx.addEventListener("statechange", emit);
   }
-  if (ctx.state === "suspended" && !document.hidden) void ctx.resume();
+  // "suspended" before the first gesture; iOS also leaves it "interrupted" after a lock, a call or another app's
+  // audio, and a resume outside a gesture can fail there, so every gesture tries again (useSoundUnlock)
+  if (ctx.state !== "running" && ctx.state !== "closed" && !document.hidden) void ctx.resume();
   loading ??= loadAll(ctx);
   emit();
 }
