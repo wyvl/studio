@@ -120,7 +120,7 @@ SOFTWARE.
 
 ### Portfolio case-study images: not licensed
 
-The screenshots and images in the portfolio case studies show work I did for previous employers and clients. They belong to their respective owners and appear here for portfolio purposes only. They are not covered by either license above and may not be reused.
+The screenshots and images in the portfolio case studies show work I did for previous employers and clients. They belong to their respective owners and appear here for portfolio purposes only. They are not covered by either license above and may not be reused. If you own any of this work and would like an image removed, message me on [LinkedIn](https://www.linkedin.com/in/wyvl-vivian/) and I'll take it down.
 
 **Like the illustration style?** I'm available for commissions. Get in touch on [LinkedIn](https://www.linkedin.com/in/wyvl-vivian/).
 
