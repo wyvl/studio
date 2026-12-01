@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { ANALYTICS_NOTICE, CONTACT_LINKS, CREDIT_ID, CREDITS, type FooterLink } from "../data/footer";
 import { CC_BADGES, GAME, GAME_ICONS } from "../data/game";
 import type { HeroTheme } from "../hooks/useHeroTheme";
 import useOrbitGame from "../hooks/useOrbitGame";
@@ -20,7 +21,8 @@ const coarseQ = media(COARSE);
 
 const { frame, ellipse: E } = GAME;
 const DESK_MIN = 1024;
-const LICENCE_BOTTOM = GAME.licenceY + 20;   // game px: the lowest text, which must stay clear of the fixed dock
+const DOCK_GAP = 24;   // px between the last line of text and the fixed dock
+const CREDITS_GAP = 14;   // game px between the licence line and the credits under it
 
 type Layout = { s: number; k: number; xMin: number; xMax: number; pad: number; vw: number };
 
@@ -30,9 +32,9 @@ function measure(): Layout {
   const visW = vw / s;
   const xMin = Math.max(0, (frame.w - visW) / 2);
   const k = s < GAME.grow.at ? Math.min(GAME.grow.max, GAME.grow.at / s) : 1;
-  // room under the licence line for the fixed dock (site.css --dock-bottom / --dock-h)
-  const dockClear = vw >= DESK_MIN ? (8 * vw) / 1440 + Math.min((84 * vw) / 1440, 87) + 16 : 16 + 64 + 16;
-  const pad = Math.max(0, dockClear - (frame.h - LICENCE_BOTTOM) * s);   // below the frame
+  // room under the last line of text for the fixed dock (site.css --dock-bottom / --dock-h), so it never covers text
+  const dockClear = vw >= DESK_MIN ? (8 * vw) / 1440 + Math.min((84 * vw) / 1440, 87) : 16 + 64;
+  const pad = dockClear + DOCK_GAP;
   return { s, k, xMin, xMax: frame.w - xMin, pad, vw };
 }
 
@@ -76,9 +78,32 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
   const [els] = useState(() => ({ stage, dots, icons, labels }));
   const { s, k, xMin, xMax, pad } = layout;
-  const { phase, announce } = useOrbitGame(els, { xMin, xMax, k }, reduced);
+  // the arc shows down to the footer's bottom (the dock rests inside it), so the game's "in sight" area reaches there too
+  const footer = useRef<HTMLElement>(null);
+  const [footerH, setFooterH] = useState(0);
+  useEffect(() => {
+    const el = footer.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFooterH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // ...but only the top half of the orbit is drawn, so the icons show (and run at visible speed) only above its middle
+  const yMax = Math.min(E.cy, Math.max(frame.h, Math.round(footerH / s - GAME.lead)));
+  const { phase, announce, labelBoxes } = useOrbitGame(els, { xMin, xMax, yMax, k, fontKey: fontPx(12, 10, s) }, reduced);
 
-  const height = (GAME.lead + frame.h) * s + pad;
+  // the licence line wraps on narrow screens, so the credits start under its measured bottom (game px)
+  const licence = useRef<HTMLSpanElement>(null);
+  const [licenceBottom, setLicenceBottom] = useState<number>(GAME.licenceY + 20);
+  useEffect(() => {
+    const el = licence.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLicenceBottom(el.offsetTop + el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const stageHeight = (GAME.lead + frame.h) * s;
   const background = day ? dayBackground(s) : undefined;
   const textBlock = (y: number, size: number, extra?: CSSProperties): CSSProperties => ({
     position: "absolute",
@@ -93,9 +118,31 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
   const dotSize = GAME.dot.r * 2 * k;
   const iconSize = GAME.icon.size * k;
   const badge = Math.max(GAME.badges.size, 18 / s);
+  const contactFont = fontPx(12, 10, s);
+  const contactGap = Math.max(GAME.contactGap, 16 / s);   // game px, ≥ 16 screen px
+  const contactH = contactFont * 1.25;
+  // The links sit contactGap under the finished labels that overlap the centre column (links, badges, licence,
+  // credits), reserved before the labels appear; the rest of the column follows. Desktop: the column is narrow, so only
+  // the labels near the apex count and everything moves up close to the line (the outer labels run down the arc beside
+  // it). Phones: the column is the whole width and the labels fan down in steps, so everything moves down to clear them.
+  // Until the labels are measured: the Figma spot.
+  const columnW = Math.min(560, (xMax - xMin) * 0.85);   // game px, the licence / credits width
+  const inColumn = labelBoxes.filter((b) => b.right > frame.w / 2 - columnW / 2 && b.left < frame.w / 2 + columnW / 2);
+  const labelsBottom = inColumn.length ? Math.max(...inColumn.map((b) => b.bottom)) : 0;
+  const designTop = GAME.badges.y - (badge - GAME.badges.size) - contactGap - contactH;   // the badges grow upward on phones
+  const shift = labelsBottom > 0 ? labelsBottom + contactGap - designTop : 0;
+  const contactTop = designTop + shift;
+  const badgeTop = contactTop + contactH + contactGap;   // game px: the links' line box ends contactGap above the badges
 
   return (
-    <footer aria-label="Footer" className="relative overflow-hidden select-none" style={{ height, background }}>
+    <footer
+      ref={footer}
+      aria-label="Footer"
+      className="relative overflow-hidden"
+      style={{ background, minHeight: stageHeight, paddingTop: (GAME.lead + licenceBottom + CREDITS_GAP) * s, paddingBottom: pad }}
+    >
+      {/* the game fills the footer, so the arc and aura run down behind the credits and the docked dock */}
+      <div className="absolute inset-0 overflow-hidden select-none">
       <p className="sr-only">
         A small game: press Space or tap to make the dots jump and catch the seven icons orbiting the line: customer, explore,
         define, design, validate, engineer and measure.
@@ -131,11 +178,9 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
           }}
         />
         <svg className="absolute inset-0 overflow-visible" width={frame.w} height={frame.h} viewBox={`0 0 ${frame.w} ${frame.h}`}>
-          <ellipse
-            cx={E.cx}
-            cy={E.cy}
-            rx={E.rx}
-            ry={E.ry}
+          {/* the top half of the orbit only: from the ellipse's left end, over the apex, to its right end */}
+          <path
+            d={`M ${E.cx - E.rx} ${E.cy} A ${E.rx} ${E.ry} 0 0 1 ${E.cx + E.rx} ${E.cy}`}
             fill="none"
             stroke={day ? GAME.line.day : GAME.line.night}
             strokeWidth={GAME.line.width / Math.min(1, s)}
@@ -167,14 +212,15 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
         </span>
 
         {/* CC badges + licence line, inside the arc */}
-        <span className="flex text-white" style={{ ...textBlock(GAME.badges.y - (badge - GAME.badges.size), badge), gap: GAME.badges.gap }}>
+        <span className="flex text-white" style={{ ...textBlock(badgeTop, badge), gap: GAME.badges.gap }}>
           {CC_BADGES.map((b) => (
             <img key={b.id} src={b.src} alt="" draggable={false} width={badge} height={badge} />
           ))}
         </span>
         <span
-          className="text-white"
-          style={{ ...textBlock(GAME.licenceY, fontPx(10, 9, s)), width: Math.min(560, (xMax - xMin) * 0.85), opacity: 0.85 }}
+          ref={licence}
+          className="text-pretty text-white"
+          style={{ ...textBlock(GAME.licenceY + shift, fontPx(10, 9, s)), width: columnW, opacity: 0.85 }}
         >
           {GAME.licence}
         </span>
@@ -216,6 +262,58 @@ export default function OrbitGame({ theme }: OrbitGameProps) {
           </span>
         ))}
       </div>
+      </div>
+      {/* contact links inside the arc, above the CC badges; outside the aria-hidden stage so they stay reachable, and
+          clicking them doesn't jump (the game listens on the stage) */}
+      <nav
+        aria-label="Contact"
+        className="absolute left-1/2 flex -translate-x-1/2 gap-5 whitespace-nowrap text-white"
+        style={{ top: (GAME.lead + contactTop) * s, fontSize: contactFont * s, lineHeight: 1.25 }}
+      >
+        {CONTACT_LINKS.map((link) => (
+          <FooterAnchor key={link.label} link={link} />
+        ))}
+      </nav>
+      {/* credits inside the arc, under the licence line, with the dock's room below (footer paddingBottom) */}
+      <FooterText s={s} width={columnW * s} />
     </footer>
+  );
+}
+
+const linkClass =
+  "underline decoration-white/40 underline-offset-2 transition-colors hover:decoration-white focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+function FooterAnchor({ link }: { link: FooterLink }) {
+  const external = link.href.startsWith("https:");
+  return (
+    <a href={link.href} className={linkClass} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>
+      {link.label}
+    </a>
+  );
+}
+
+// Inside the arc, under the licence line: credits (/#credit) and the analytics notice, in the licence line's small type. White on the day
+// gradient's end grey (≈ 6.35:1) or the night page.
+function FooterText({ s, width }: { s: number; width: number }) {
+  const fontSize = fontPx(10, 9, s) * s;   // the licence line's on-screen size
+  return (
+    <div className="relative mx-auto text-center text-pretty text-white opacity-85" style={{ width, fontSize, lineHeight: 1.4 }}>
+      <section id={CREDIT_ID} aria-labelledby={`${CREDIT_ID}-title`} className="scroll-mt-10">
+        <h2 id={`${CREDIT_ID}-title`} className="mb-1.5 font-semibold tracking-[0.12em] uppercase" style={{ fontSize }}>
+          Credits
+        </h2>
+        <ul className="m-0 list-none space-y-0.5 p-0">
+          {CREDITS.map((credit) => (
+            <li key={credit.title}>
+              <b className="font-semibold">{credit.title}:</b>{" "}
+              {credit.parts.map((part, i) =>
+                typeof part === "string" ? part : <FooterAnchor key={i} link={part} />,
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p className="mt-3 mb-0">{ANALYTICS_NOTICE}</p>
+    </div>
   );
 }

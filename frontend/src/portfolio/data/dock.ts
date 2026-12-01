@@ -13,7 +13,8 @@ export type DockItem =
 
 export type DockItemId = DockItem["id"];
 
-const GITHUB_URL = "https://github.com/wyvl";
+export const GITHUB_URL = "https://github.com/wyvl";
+export const LINKEDIN_URL = "https://www.linkedin.com/in/wyvl-vivian";
 
 // Each icon's main outline from its SVG, closed so the dot loops without a jump: logo.svg (the circle), portfolio.svg
 // (the cloud), resume.svg (the page), linkedin.svg (the "n"), github.svg (the cat, closed across the bottom)
@@ -32,7 +33,7 @@ export const DOCK_ITEMS = [
   { id: "home", label: "Home", cursorLabel: "Bring you home", icon: "/portfolio/icons/logo.svg", target: "top", orbit: HOME_ORBIT },
   { id: "work", label: "Projects", cursorLabel: "Go to Portfolio", icon: "/portfolio/icons/portfolio.svg", target: "work", orbit: WORK_ORBIT },
   { id: "resume", label: "Resume", cursorLabel: "Open resume", icon: "/portfolio/icons/resume.svg", orbit: RESUME_ORBIT },
-  { id: "linkedin", label: "LinkedIn", cursorLabel: "Open LinkedIn", icon: "/portfolio/icons/linkedin.svg", href: "https://www.linkedin.com/in/wyvl-vivian", orbit: LINKEDIN_ORBIT },
+  { id: "linkedin", label: "LinkedIn", cursorLabel: "Open LinkedIn", icon: "/portfolio/icons/linkedin.svg", href: LINKEDIN_URL, orbit: LINKEDIN_ORBIT },
   { id: "github", label: "GitHub", cursorLabel: "Open GitHub", icon: "/portfolio/icons/github.svg", href: GITHUB_URL, orbit: GITHUB_ORBIT },
 ] as const satisfies readonly DockItem[];
 

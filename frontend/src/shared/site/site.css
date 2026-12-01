@@ -202,7 +202,7 @@
     .topbar-hidden { transition: none; }
   }
 
-  /* ---------- Portfolio dock (Dock.tsx). Night = white ink; day (and below the hero) = #656998 ink ---------- */
+  /* ---------- Portfolio dock (Dock.tsx). Night = white ink; day (and below the hero) = #4f5383 ink ---------- */
   /* Sizes: from 1024px up the dock is 1/3 of the window wide, in Figma proportions (--u = one Figma px of the
      480px dock), until it is 87px high; below 1024px a fixed compact dock. Icons never exceed 36px. */
   .dock {
@@ -252,7 +252,7 @@
     --dock-glow: radial-gradient(closest-side, #c6c9f7 0%, rgb(198 247 223 / 0.45) 32%, rgb(198 201 247 / 0) 93%);
   }
   .dock[data-theme="day"] {
-    --dock-ink: #656998;
+    --dock-ink: #4f5383;
     --dock-logo-shadow: #676dc1;
     --dock-glow: radial-gradient(closest-side, #74f1ea 0%, rgb(161 152 243 / 0.81) 53%, rgb(198 201 247 / 0) 93%);
   }

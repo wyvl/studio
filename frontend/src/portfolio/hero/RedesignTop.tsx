@@ -14,6 +14,7 @@ import useActiveSection from "../hooks/useActiveSection";
 import useClickFeedback from "../hooks/useClickFeedback";
 import useCompanionDrag from "../hooks/useCompanionDrag";
 import { DOCK_WORK_FROM_PP } from "../data/dock";
+import useHashScroll, { elementTop } from "../hooks/useHashScroll";
 import useImagesReady from "../hooks/useImagesReady";
 import { HERO_PRELOAD, PRELOAD_TIMEOUT_MS } from "../data/preload";
 import type { HeroTheme } from "../hooks/useHeroTheme";
@@ -22,6 +23,7 @@ import usePortfolioSequence from "../hooks/usePortfolioSequence";
 import useScrollChoreography from "../hooks/useScrollChoreography";
 import useSoundUnlock from "../hooks/useSoundUnlock";
 import { playSound } from "../utils/sound";
+import { CREDIT_ID } from "../data/footer";
 import { useYouCursorEnabled } from "../hooks/useYouCursor";
 import type { PortfolioVariant } from "../../shared/site/routes";
 
@@ -127,6 +129,9 @@ export default function RedesignTop({ variant, workId, theme, belief }: Redesign
   useNightChrome(theme);
   // the page renders underneath (so layout and scroll restore are settled), covered until its images are decoded
   const imagesReady = useImagesReady(HERO_PRELOAD, PRELOAD_TIMEOUT_MS);
+  // deep links: /#portfolio (and /design#portfolio) → the open folder, as the dock's Projects does; #credit → the
+  // footer's credits (OrbitGame)
+  useHashScroll({ portfolio: seq.folderScrollY, credit: () => elementTop(CREDIT_ID) }, imagesReady);
 
   return (
     <MotionConfig reducedMotion="user">

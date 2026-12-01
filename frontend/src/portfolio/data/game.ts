@@ -58,6 +58,7 @@ export const GAME = {
   aura: { src: "/portfolio/hero/aura.webp", w: 820, h: 811, top: 80, opacity: { night: 0.9, day: 0.85 } },   // centred ≈ on the dock (tune visually)
   copyrightY: 89,
   hintY: 134,
+  contactGap: 21,   // game px between Email · LinkedIn · GitHub and the CC badges below (OrbitGame; tune visually)
   badges: { y: 318, size: 22, gap: 6 },
   licenceY: 352,
 } as const;

@@ -172,16 +172,16 @@ export const GAZE_SPRING = { stiffness: 200, damping: 22 } as const;
 // Expressions (Figma "game 1 and character emotion", owner-confirmed 2026-12-01): per-eye { sx, sy } multipliers on
 // EYES and a body squash. The eyes keep their sizes while they follow the pointer (owner, 2026-12-02: only the glance
 // reaction makes one eye bigger than the other; the old `looking` lead / trail eyes are removed); asleep: flat dashes, the body wider and shorter (anchored at its bottom); held: two big, equal, round eyes
-// (≈ 61 × 66 SPIRIT_BOX px from EYES' 25 × 48 / 25 × 43); happy: the squint after dock engagement. The old `alert`
+// (≈ 50 × 66 SPIRIT_BOX px from EYES' 25 × 48 / 25 × 43); happy: the squint after dock engagement. The old `alert`
 // and `idle` moods are removed. Exact sizes: tune visually.
 type EyeScale = { sx: number; sy: number; dx?: number };   // dx: SPIRIT_BOX px the eye shifts sideways
 // held: Figma "0 3" puts the two big eyes far apart, at ≈ 30% and 69% of the body's width (ORB: 106 and 243 px), so
-// they never merge into one blob; 2.8× wide ≈ 70 px each (owner, 2026-12-01: wider).
+// they never merge into one blob; 2× wide ≈ 50 × 66 px each (owner, 2026-12-02: narrower than the 2.8× / 70 px).
 export const EXPRESSIONS = {
   neutral: { l: { sx: 1, sy: 1 }, r: { sx: 1, sy: 1 }, body: { sx: 1, sy: 1 } },
   happy: { l: { sx: 1, sy: 0.55 }, r: { sx: 1, sy: 0.55 }, body: { sx: 1, sy: 1 } },
   asleep: { l: { sx: 1.35, sy: 0.1 }, r: { sx: 1.35, sy: 0.1 }, body: { sx: 1.12, sy: 0.86 } },
-  held: { l: { sx: 2.8, sy: 1.375, dx: -94 }, r: { sx: 2.8, sy: 1.535, dx: -28 }, body: { sx: 1.04, sy: 1.04 } },
+  held: { l: { sx: 2, sy: 1.375, dx: -94 }, r: { sx: 2, sy: 1.535, dx: -28 }, body: { sx: 1.04, sy: 1.04 } },
 } as const satisfies Record<string, { l: EyeScale; r: EyeScale; body: EyeScale }>;
 // The room kept around each eye when working out how far the gaze may travel (spiritGaze.maxTravel): the size of the
 // removed `looking` lead eye, so the gaze reaches exactly as far as before.

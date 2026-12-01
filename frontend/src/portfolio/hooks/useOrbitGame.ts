@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { GAME, GAME_ICONS } from "../data/game";
 import { SOUND } from "../data/sound";
 import { playSound } from "../utils/sound";
@@ -16,7 +16,8 @@ export type OrbitGameEls = {
   labels: RefObject<(HTMLSpanElement | null)[]>;
 };
 
-type View = { xMin: number; xMax: number; k: number };   // visible game-px x range; k: element size factor
+// visible game-px x range and bottom; k: element size factor; fontKey: changes when the labels' font size does
+type View = { xMin: number; xMax: number; yMax: number; k: number; fontKey: number };
 
 // k: slot (0 = the centre, rising leftward); prevK / movedAt: the shift from the previous slot
 type Dot = { k: number; prevK: number; movedAt: number; addedAt: number; from: Pt | null };
@@ -41,13 +42,17 @@ const finalAngle = (j: number, step: number) => deg((j - (N - 1) / 2) * step);  
 
 // The finished row has to fit the visible part of the stage (phones see only the middle of it): the spread narrows
 // until the outer labels are on screen. Desktop keeps GAME.finalStep. Sizes are the labels' layout boxes, game px.
-type Spread = { step: number; w: number[]; h: number };
-function spreadFor(xMin: number, w: number[], h: number): Spread {
+// Where each finished label sits (game px, its float included), known before the game ends
+export type LabelBox = { left: number; right: number; bottom: number };
+const NO_BOXES: LabelBox[] = [];
+
+type Spread = { step: number; w: number[]; h: number; k: number };   // k: the dots' size factor
+function spreadFor(xMin: number, w: number[], h: number, k: number): Spread {
   const half = (N - 1) / 2;
   const outer = Math.max(w[0], w[N - 1]);
   const room = (E.cx - xMin - outer / 2 - GAME.finalFit.margin) / E.rx;
   const maxDeg = room >= 1 ? 90 : (Math.asin(Math.max(0, room)) * 180) / Math.PI;
-  return { step: Math.min(GAME.finalStep, maxDeg / half), w, h };
+  return { step: Math.min(GAME.finalStep, maxDeg / half), w, h, k };
 }
 
 // Each label sits under its dot; where it would touch the label nearer the centre (phones, where the row is narrow),
@@ -55,7 +60,7 @@ function spreadFor(xMin: number, w: number[], h: number): Spread {
 function labelSpots(sp: Spread): Pt[] {
   const F = GAME.finalFit;
   const mid = (N - 1) / 2;
-  const gap = Math.max(GAME.labelGap, GAME.dot.r + sp.h / 2 + 4);   // clear of the dot whatever the font size
+  const gap = Math.max(GAME.labelGap, GAME.dot.r * sp.k + sp.h / 2 + 4);   // clear of the (grown) dot whatever the font size
   const spots: Pt[] = [];
   const order = Array.from({ length: N }, (_, j) => j).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
   for (const j of order) {
@@ -84,12 +89,32 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
   const [announce, setAnnounce] = useState("");
   const track = useMemo(() => buildTrack(TRACK_E), []);
   const range = useMemo(
-    () => visibleRange(track, { xMin: view.xMin, xMax: view.xMax, yMax: GAME.frame.h }, (GAME.icon.size * view.k) / 2),
-    [track, view.xMin, view.xMax, view.k],
+    () => visibleRange(track, { xMin: view.xMin, xMax: view.xMax, yMax: view.yMax }, (GAME.icon.size * view.k) / 2),
+    [track, view.xMin, view.xMax, view.yMax, view.k],
   );
   const lap = useMemo(() => lapSeconds(track, range, GAME.speed), [track, range]);
 
-  const spread = useRef<{ key: string; sp: Spread; spots: Pt[] } | null>(null);
+  // the lowest game-px y the finished labels reach (with their float), so the footer can keep the text below clear of
+  // them; known before the game ends, so nothing moves when they appear
+  const [labelLayout, setLabelLayout] = useState<{ sp: Spread; spots: Pt[]; boxes: LabelBox[] } | null>(null);
+  const layoutLabels = useCallback(() => {
+    const labelEls = els.labels.current ?? [];
+    const w = Array.from({ length: N }, (_, j) => labelEls[j]?.offsetWidth ?? 0);
+    const h = labelEls[0]?.offsetHeight ?? 0;
+    if (h <= 0) return;
+    const sp = spreadFor(view.xMin, w, h, view.k);
+    const spots = labelSpots(sp);
+    const boxes = spots.map((p, j) => ({ left: p.x - w[j] / 2, right: p.x + w[j] / 2, bottom: p.y + h / 2 + C.float.amp }));
+    setLabelLayout({ sp, spots, boxes });
+  }, [els, view.xMin, view.k]);
+  useLayoutEffect(() => {
+    layoutLabels();
+    let live = true;
+    document.fonts?.ready.then(() => live && layoutLabels());   // label widths change once the font loads
+    return () => {
+      live = false;
+    };
+  }, [layoutLabels, view.fontKey]);
   const g = useRef({
     phase: (reduced ? "done" : "idle") as GamePhase,
     now: 0,            // game clock, ms (advances only while running)
@@ -127,17 +152,8 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
       const dotSize = GAME.dot.r * 2 * k;
       const finished = s.phase === "completing" || s.phase === "done";
       const L = s.completeAt;
-      const key = `${view.xMin}|${k}`;
-      if (finished && spread.current?.key !== key) {
-        const w = Array.from({ length: N }, (_, j) => labelEls[j]?.offsetWidth ?? 0);
-        const h = labelEls[0]?.offsetHeight ?? 0;
-        if (h > 0) {
-          const sp = spreadFor(view.xMin, w, h);
-          spread.current = { key, sp, spots: labelSpots(sp) };
-        }
-      }
-      const sp = spread.current?.sp ?? { step: GAME.finalStep, w: [], h: 0 };
-      const spots = spread.current?.spots ?? [];
+      const sp = labelLayout?.sp ?? { step: GAME.finalStep, w: [], h: 0, k };
+      const spots = labelLayout?.spots ?? [];
 
       // icons
       for (let i = 0; i < N; i++) {
@@ -244,7 +260,7 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
       }
       return positions;
     },
-    [els, view.k, view.xMin, track, range, lap, reduced],
+    [els, view.k, labelLayout, track, range, lap, reduced],
   );
 
   // ---------- rules ----------
@@ -401,5 +417,5 @@ export default function useOrbitGame(els: OrbitGameEls, view: View, reduced: boo
     };
   }, [els, reduced, jump]);
 
-  return { phase, announce };
+  return { phase, announce, labelBoxes: labelLayout?.boxes ?? NO_BOXES };
 }
