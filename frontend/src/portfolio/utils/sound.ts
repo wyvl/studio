@@ -116,7 +116,8 @@ function stopVoice(v: Voice, c: AudioContext) {
   }
 }
 
-export function playSound(id: CueId, opts: { rate?: number; pan?: number } = {}) {
+// opts.delaySec: added to the cue's own delaySec (e.g. to land on a CSS transition-delay)
+export function playSound(id: CueId, opts: { rate?: number; pan?: number; delaySec?: number } = {}) {
   if (!ctx || !master || !enabled || ctx.state !== "running") return;
   const list = buffers.get(id);
   if (!list) return;   // not decoded yet (or the file isn't there): dropped
@@ -140,8 +141,9 @@ export function playSound(id: CueId, opts: { rate?: number; pan?: number } = {})
     panner.pan.value = Math.max(-1, Math.min(1, opts.pan));
     src.connect(gain).connect(panner).connect(master);
   } else src.connect(gain).connect(master);
-  src.start(t);
-  active.push({ src, gain, endsAt: t + src.buffer.duration / src.playbackRate.value });
+  const at = t + ("delaySec" in cfg ? cfg.delaySec : 0) + Math.max(0, opts.delaySec ?? 0);
+  src.start(at);
+  active.push({ src, gain, endsAt: at + src.buffer.duration / src.playbackRate.value });
   voices.set(id, active);
 }
 

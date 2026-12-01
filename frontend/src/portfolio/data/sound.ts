@@ -1,16 +1,17 @@
 // Portfolio sound effects (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md).
-// The owner's own mp3s (slide-in, orbit) plus Kenney "Interface Sounds" clips (CC0; credited in README.md; the
+// The owner's own mp3s (slide-in, orbit), go-in.mp3 and fall-off.mp3 by oxidvideos on Pixabay (Pixabay Content License; credited in README.md), plus Kenney "Interface Sounds" clips (CC0; credited in README.md; the
 // pack's License.txt is kept as sounds/KENNEY-LICENSE.txt). The Kenney clips are trimmed, peak-normalised (−3 dBFS)
 // 16-bit WAVs: tiny, playable everywhere, and free of the leading encoder silence AAC / MP3 add to 10ms clicks.
 // Sources: type-1 ← click_001, type-2 ← select_002, type-3 ← select_007 (fuller 26–46ms key clicks), game-jump ← switch_006, game-catch ← glass_001,
 // game-complete ← confirmation_004, game-appear ← select_001 (picked by measurement; swap by ear).
-// dock-hover, dock-click and card-land are synthesised placeholders (generated sine + noise, no licence); swap by ear.
+// dock-hover and dock-click are synthesised placeholders (generated sine + noise, no licence); swap by ear.
 // A clip that is missing or fails to decode is skipped silently (one console warning), so a cue whose file
 // hasn't been added yet simply plays nothing.
 export const SOUNDS = {
   type: ["/portfolio/sounds/type-1.wav", "/portfolio/sounds/type-2.wav", "/portfolio/sounds/type-3.wav"],
   slideIn: ["/portfolio/sounds/slide-in.mp3"],
-  imageSlide: ["/portfolio/sounds/slide-in.mp3"],   // the same whoosh, much quieter: a case study's side images
+  imageSlide: ["/portfolio/sounds/slide-in.mp3"],   // the same whoosh, much quieter: a case study's side images sliding in from the left / right
+  caseImage: ["/portfolio/sounds/go-in.mp3"],   // a case study's own screenshots revealing
   orbit: ["/portfolio/sounds/orbit.mp3"],
   gameJump: ["/portfolio/sounds/game-jump.wav"],
   gameCatch: ["/portfolio/sounds/game-catch.wav"],
@@ -18,15 +19,15 @@ export const SOUNDS = {
   gameAppear: ["/portfolio/sounds/game-appear.wav"],
   dockHover: ["/portfolio/sounds/dock-hover.wav"],
   dockClick: ["/portfolio/sounds/dock-click.wav"],
-  cardLand: ["/portfolio/sounds/card-land.wav"],
+  cardLand: ["/portfolio/sounds/fall-off.mp3"],   // the images falling out of the folder
 } as const;
 
 export type SoundId = keyof typeof SOUNDS;
 export type CueId = Exclude<SoundId, "orbit">;
 
 // gain: per cue; rate: random playback-rate range (pan, −1 left … 1 right, is per play); voices: max concurrent plays (the oldest is cut with a short fade);
-// minIntervalMs: plays closer together than this are dropped.
-export type CueConfig = { gain: number; rate?: readonly [number, number]; voices: number; minIntervalMs: number };
+// minIntervalMs: plays closer together than this are dropped; delaySec: scheduled this long after the trigger.
+export type CueConfig = { gain: number; rate?: readonly [number, number]; voices: number; minIntervalMs: number; delaySec?: number };
 
 export const SOUND = {
   defaultOn: true,   // owner: on by default (after the first gesture); reduced motion doesn't change it
@@ -34,11 +35,12 @@ export const SOUND = {
   cues: {
     // owner, 2026-12-01: typing, the folder slide and the card landings were too loud (cut several times)
     type: { gain: 0.06, rate: [0.92, 1.08], voices: 4, minIntervalMs: 0 },
-    slideIn: { gain: 0.45, voices: 1, minIntervalMs: 0 },   // the owner's file peaks at −22 dBFS (quieter than the rest)
+    slideIn: { gain: 0.45, voices: 1, minIntervalMs: 0, delaySec: 0.45 },   // owner, 2026-12-01: a beat after the folder starts rising (0.2 → 0.45)   // the owner's file peaks at −22 dBFS (quieter than the rest)
     imageSlide: { gain: 0.1, rate: [0.94, 1.06], voices: 2, minIntervalMs: 250 },   // a side image sliding in (not the case study itself)
+    caseImage: { gain: 0.03, rate: [0.96, 1.04], voices: 2, minIntervalMs: 250 },   // once per case-study reveal, at its first screenshot; go-in.mp3 is ~10 dB louder (RMS) than slide-in.mp3
     dockHover: { gain: 0.08, rate: [0.96, 1.04], voices: 2, minIntervalMs: 60 },
     dockClick: { gain: 0.2, voices: 1, minIntervalMs: 0 },
-    cardLand: { gain: 0.03, voices: 4, minIntervalMs: 0 },   // each spilled card landing; pitch from cardLandRates
+    cardLand: { gain: 0.05, voices: 4, minIntervalMs: 0 },   // each spilled card landing; pitch from cardLandRates (fall-off.mp3; owner, 2026-12-01: too loud at 0.1)
     // game cues (owner, 2026-12-01: too loud; roughly halved)
     gameJump: { gain: 0.12, voices: 1, minIntervalMs: 80 },
     gameCatch: { gain: 0.18, voices: 2, minIntervalMs: 0 },

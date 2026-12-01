@@ -106,7 +106,7 @@ export const SPILL = {
 // Reduced motion: no transition (the flap stays shut; the cards crossfade). Keys: assembly px / CSS deg, about the
 // cloud box's bottom centre, interpolated linearly on the eased open progress. Tune visually.
 export const FOLDER_OPEN = {
-  centreAt: 0.5,
+  centreAt: 0.7,   // owner, 2026-12-01: opens earlier, with the folder's centre 30% up from the bottom (was 0.5, then 0.6)
   leadVh: 0.06,
   duration: 0.9,                          // s
   perspective: 900,                       // px

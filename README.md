@@ -73,7 +73,7 @@ See the [license deed](https://creativecommons.org/licenses/by-nc-nd/4.0/) for t
 ### Third-party assets
 
 - **Game icons:** [Feather](https://feathericons.com) by Cole Bemis, used under the MIT License (full notice below).
-- **Sound effects:** thank you to [Kenney](https://kenney.nl) for the [Interface Sounds](https://kenney.nl/assets/interface-sounds) pack (CC0), used for the portfolio's typing and game sounds.
+- **Sound effects:** thank you to [Kenney](https://kenney.nl) for the [Interface Sounds](https://kenney.nl/assets/interface-sounds) pack (CC0), used for the portfolio's typing and game sounds, and to [oxidvideos](https://pixabay.com/users/oxidvideos-37598254/) on [Pixabay](https://pixabay.com) for the case-study image slide-in and folder fall-out sounds (Pixabay Content License).
 
 <details>
 <summary>Feather license</summary>

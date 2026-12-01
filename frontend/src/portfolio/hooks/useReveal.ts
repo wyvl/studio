@@ -1,4 +1,12 @@
 import { useEffect, type RefObject } from "react";
+import { playSound } from "../utils/sound";
+
+// a case study's screenshots (.sec .rv-shot) revealing: go-in.mp3 once, timed to the earliest one's --d delay
+function playCaseImage(shots: HTMLElement[]) {
+  if (!shots.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const delayMs = Math.min(...shots.map((el) => parseFloat(getComputedStyle(el).getPropertyValue("--d")) || 0));
+  playSound("caseImage", { delaySec: delayMs / 1000 });
+}
 
 // Reveal each section as it scrolls into view (ports the old portfolio's reveal script).
 // Targets data-reveal attributes: "hero" / "sec" (whole blocks), "self" (own observer), "item" (inside a section).
@@ -26,6 +34,7 @@ export default function useReveal(rootRef: RefObject<HTMLElement | null>) {
       entries.forEach((e) => {
         if (e.isIntersecting) {
           e.target.classList.add("in");
+          if (e.target.classList.contains("sec")) playCaseImage([...e.target.querySelectorAll<HTMLElement>(".rv-shot")]);
           io.unobserve(e.target);
         }
       });
@@ -46,6 +55,7 @@ export default function useReveal(rootRef: RefObject<HTMLElement | null>) {
           .forEach((e, i) => {
             (e.target as HTMLElement).style.setProperty("--d", `${400 + i * 180}ms`);
             e.target.classList.add("in");
+            if (e.target.classList.contains("rv-shot")) playCaseImage([e.target as HTMLElement]);
             io.unobserve(e.target);
           });
       });
