@@ -53,6 +53,13 @@ export const ORBIT_BOX = { left: 86.25, top: -0.8, width: 883.702, height: 669.6
 // filter in the scaled 3D stage) is drawn at (−100, −100) inside it (blur bleed).
 export const SPIRIT_BOX = { left: 469.375, top: 13.69, width: 350.624, height: 327.157 } as const;
 export const ORB_IMG = { left: -100, top: -100, width: 550.624, height: 527.157 } as const;
+// The orb's sources: phones draw it ≈ 190–220 CSS px wide, so they get a 400 px file (orb-sm.webp, 2× of that)
+// instead of the 2× one. `sizes` states the drawn width per breakpoint, not the layout box, so the browser picks by it.
+export const ORB_SOURCES = {
+  src: "/portfolio/hero/orb.webp",
+  srcSet: "/portfolio/hero/orb-sm.webp 400w, /portfolio/hero/orb.webp 1102w",
+  sizes: "(max-width: 1023px) 200px, 551px",
+} as const;
 
 // Lockup = Figma "DESIGN +ENGINEERING" frame; lines are relative to it.
 export const LOCKUP_BOX = { left: 0, top: 200.69, width: 1009, height: 215 } as const;

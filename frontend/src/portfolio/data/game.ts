@@ -52,10 +52,10 @@ export const GAME = {
   copyright: "© 2026 by Vivian Lee",
   // layout (game px from the section top)
   // the "vivian" wordmark from the 180 × 180 favicon (shared/site/apple-touch-icon.png), cut out of its dark tile as
-  // white strokes on transparent (icons/footer-logo.png, 141 × 72) and drawn as a mask in the theme's ink
-  logo: { src: "/portfolio/icons/footer-logo.png", y: 22, w: 124, h: 63 },
+  // white strokes on transparent (icons/footer-logo.webp, 141 × 72) and drawn as a mask in the theme's ink
+  logo: { src: "/portfolio/icons/footer-logo.webp", y: 22, w: 124, h: 63 },
   // the hero's aura (purple → blue, blur baked in), glowing up from under the dock inside the arc (Figma "Neon Theme Swapper")
-  aura: { src: "/portfolio/hero/aura.png", w: 820, h: 811, top: 80, opacity: { night: 0.9, day: 0.85 } },   // centred ≈ on the dock (tune visually)
+  aura: { src: "/portfolio/hero/aura.webp", w: 820, h: 811, top: 80, opacity: { night: 0.9, day: 0.85 } },   // centred ≈ on the dock (tune visually)
   copyrightY: 89,
   hintY: 134,
   badges: { y: 318, size: 22, gap: 6 },

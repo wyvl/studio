@@ -27,7 +27,6 @@ export default function useUserParamLogin(userId: string | null, login: (profile
       verifyUserId(param)
         .then((profile) => {
           if (profile) {
-            console.log(`Logging in as user ${profile.id} from the user param`);
             login(profile);
           } else {
             console.warn(`Invalid user id in the user param: ${param}`);

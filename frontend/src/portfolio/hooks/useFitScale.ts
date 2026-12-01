@@ -4,9 +4,16 @@ import { useLayoutEffect } from "react";
 export default function useFitScale() {
   useLayoutEffect(() => {
     const root = document.documentElement;
+    // Below 1024px the canvas isn't zoomed (`var(--s, 1)`), so --s is left unset there: writing a custom property
+    // on <html> restyles the whole page, which was a needless start-up cost on phones.
+    let last: string | null = null;
     const fit = () => {
       const w = window.innerWidth;
-      root.style.setProperty("--s", String(w >= 1024 ? Math.min(1, (w - 32) / 1287) : 1));
+      const s = w >= 1024 ? String(Math.min(1, (w - 32) / 1287)) : null;
+      if (s === last) return;
+      last = s;
+      if (s === null) root.style.removeProperty("--s");
+      else root.style.setProperty("--s", s);
     };
     fit();
     window.addEventListener("resize", fit);

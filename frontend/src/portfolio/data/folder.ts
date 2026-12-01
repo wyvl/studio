@@ -53,11 +53,11 @@ export type FolderCard = {
 // empty: the folder copies are decorative, and the landed "I believe" links carry the names
 // (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md).
 export const FOLDER_CARDS: readonly FolderCard[] = [
-  { id: "analytics-bubbles", project: "analytics", w: 376, h: 212, dx: -231, dy: 69.5, rotate: -19.81, radius: 13, shadow: "drop-shadow(0 -12px 14.2px rgb(0 0 0 / 0.25))", src: "/portfolio/images/analytics-bubbles.png", alt: "", frame: "web-light", url: "miro.com", width: 980, height: 551 },
-  { id: "ds-app-home", project: "design-system", w: 254.1, h: 513.5, dx: 102.5, dy: -84, rotate: -3.04, radius: 0, shadow: null, src: "/portfolio/images/ds-app-home.png", alt: "", frame: "phone", width: 350, height: 694, crop: { x: 26, y: 18, w: 298, h: 642 } },
-  { id: "wedding-invite-cover", project: "wedding", w: 261.7, h: 528.9, dx: 249, dy: -67.5, rotate: 29.46, radius: 0, shadow: null, src: "/portfolio/images/wedding-invite-cover.png", alt: "", frame: "phone", width: 430, height: 921 },
-  { id: "editor-badge-exhibitor", project: "visual-editors", w: 212, h: 299, dx: -81, dy: -4, rotate: -9.44, radius: 0, shadow: "-24px 12px 18.5px -6px rgb(0 0 0 / 0.25), inset -14px 9px 5.8px 2px rgb(0 0 0 / 0.25)", src: "/portfolio/images/editor-badge-exhibitor.png", alt: "" },
-  { id: "guidelines-list", project: "guidelines", w: 334.6, h: 225.8, dx: -184.5, dy: 8, rotate: 40.17, radius: 9, shadow: "drop-shadow(0 4px 13px rgb(0 0 0 / 0.25))", src: "/portfolio/images/guidelines-list.png", alt: "", frame: "web-light", url: "intellihr.com", width: 730, height: 493 },
+  { id: "analytics-bubbles", project: "analytics", w: 376, h: 212, dx: -231, dy: 69.5, rotate: -19.81, radius: 13, shadow: "drop-shadow(0 -12px 14.2px rgb(0 0 0 / 0.25))", src: "/portfolio/images/analytics-bubbles.webp", alt: "", frame: "web-light", url: "miro.com", width: 980, height: 551 },
+  { id: "ds-app-home", project: "design-system", w: 254.1, h: 513.5, dx: 102.5, dy: -84, rotate: -3.04, radius: 0, shadow: null, src: "/portfolio/images/ds-app-home.webp", alt: "", frame: "phone", width: 350, height: 694, crop: { x: 26, y: 18, w: 298, h: 642 } },
+  { id: "wedding-invite-cover", project: "wedding", w: 261.7, h: 528.9, dx: 249, dy: -67.5, rotate: 29.46, radius: 0, shadow: null, src: "/portfolio/images/wedding-invite-cover.webp", alt: "", frame: "phone", width: 430, height: 921 },
+  { id: "editor-badge-exhibitor", project: "visual-editors", w: 212, h: 299, dx: -81, dy: -4, rotate: -9.44, radius: 0, shadow: "-24px 12px 18.5px -6px rgb(0 0 0 / 0.25), inset -14px 9px 5.8px 2px rgb(0 0 0 / 0.25)", src: "/portfolio/images/editor-badge-exhibitor.webp", alt: "" },
+  { id: "guidelines-list", project: "guidelines", w: 334.6, h: 225.8, dx: -184.5, dy: 8, rotate: 40.17, radius: 9, shadow: "drop-shadow(0 4px 13px rgb(0 0 0 / 0.25))", src: "/portfolio/images/guidelines-list.webp", alt: "", frame: "web-light", url: "intellihr.com", width: 730, height: 493 },
 ];
 
 // Phone shadows, as drop-shadow() on the flattened device image (it follows the device outline, not the box).

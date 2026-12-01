@@ -4,7 +4,7 @@
 // iPhone mockup from https://www.figma.com/community/file/1245067809749153743/iphone-mockups (credited in README.md).
 // The iPhone 14 mockup: the image size and its transparent screen, in image px. Screen aspect 704/1522 ≈ 0.4626.
 export const IPHONE_FRAME = {
-  src: "/portfolio/images/Iphone%2014.png",   // the file is "Iphone 14.png"
+  src: "/portfolio/images/iphone-14.webp",
   w: 790,
   h: 1596,
   screen: { x: 43, y: 37, w: 704, h: 1522 },

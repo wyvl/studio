@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 import {
   ASLEEP_GAZE_DY, EXPRESSIONS, EYE_GRAIN, LOOKING, EYES, GAZE_BOTTOM_INSET, GAZE_OVERFLOW, GAZE_REACH, GAZE_SPRING, LAYER_DELTA,
-  LAYER_Z, ORB, ORB_IMG, PERSPECTIVE, SPIRIT_BOX, WANDER,
+  LAYER_Z, ORB, ORB_IMG, ORB_SOURCES, PERSPECTIVE, SPIRIT_BOX, WANDER,
 } from "../data/hero";
 import { HOLD_CURSOR_LABEL } from "../data/cursor";
 import type { CompanionDrag } from "../hooks/useCompanionDrag";
@@ -246,7 +246,7 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
         className="absolute inset-0"
         style={{ scaleX: spirit.body.sx, scaleY: spirit.body.sy, transformOrigin: BODY_ORIGIN }}
       >
-      <img src="/portfolio/hero/orb.webp" alt="" draggable={false} className="absolute max-w-none" style={ORB_IMG} />
+      <img {...ORB_SOURCES} alt="" draggable={false} fetchPriority="high" className="absolute max-w-none" style={ORB_IMG} />
       <svg
         className="absolute inset-0 overflow-visible"
         width={SPIRIT_BOX.width}

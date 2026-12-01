@@ -10,6 +10,7 @@ const TILT = "rotate(-18 40 40)";
 
 // Full-screen loader for /new: the Suspense fallback while the hero's code loads, then RedesignTop's cover while
 // its images load (useImagesReady). Both are opaque from their first frame, so the hand-off doesn't flicker.
+// site.html paints a static copy of this markup before any JavaScript runs: keep its classes and SVG in sync.
 // When `done` (and it has been up for LOADER_MIN_MS), it fades out and unmounts. Plain CSS/SVG only: it renders before the motion library has loaded.
 // When the loader first appeared, shared across the Suspense fallback → RedesignTop hand-off so the minimum
 // counts from the first paint; cleared once a loader has lifted, so the next visit starts a fresh clock.

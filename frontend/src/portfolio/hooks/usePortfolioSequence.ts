@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   animate, useMotionTemplate, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue,
 } from "motion/react";
+import { clamp } from "../utils/choreographyMath";
+import { assemblyAt, fitScene, headlineAt, wordAt, type SceneGeom, type WordFrame } from "../utils/introSequence";
 import {
-  assemblyAt, beliefSlots, cardSpillAt, cardT, clamp, fitScene, headlineAt, spillProgress, wordAt,
-  type BeliefSlot, type CardSpill, type SceneGeom, type SpillGeom, type WordFrame,
-} from "../utils/choreographyMath";
+  beliefSlots, cardSpillAt, cardT, spillProgress, type BeliefSlot, type CardSpill, type SpillGeom,
+} from "../utils/folderSpill";
 import { COMPANION, REDUCED_CROSSFADE_MS, SEQ_FIT, SEQ_K, WORD, WORD_FONT } from "../data/scroll";
 import { FOLDER, FOLDER_CARDS, FOLDER_OPEN, SPILL, type FolderCardId } from "../data/folder";
 import { SOUND } from "../data/sound";

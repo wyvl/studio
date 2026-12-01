@@ -140,6 +140,7 @@ function PhoneShot(p: ScreenshotProps & Placed) {
         src={f.src}
         width={f.w}
         height={f.h}
+        loading={p.loading}
         decoding="async"
         className="pointer-events-none absolute block max-w-none select-none"
         style={bezel}

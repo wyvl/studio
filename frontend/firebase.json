@@ -8,10 +8,6 @@
           {
             "key": "Cache-Control",
             "value": "no-store, no-cache, must-revalidate, max-age=0"
-          },
-          {
-            "key": "X-Robots-Tag",
-            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
           }
         ]
       },
@@ -20,7 +16,7 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "public, max-age=3600"
+            "value": "public, max-age=604800"
           }
         ]
       },
@@ -39,6 +35,69 @@
           {
             "key": "Cache-Control",
             "value": "no-store, no-cache, must-revalidate, max-age=0"
+          }
+        ]
+      },
+      {
+        "source": "/wedding-invitation",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "/wedding-invitation/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "/wedding-event-app",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "/wedding-event-app/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "/app.html",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "/shared/wedding/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
+          }
+        ]
+      },
+      {
+        "source": "/user-pics/**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow, noarchive, nosnippet, noimageindex"
           }
         ]
       }

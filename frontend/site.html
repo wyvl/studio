@@ -5,19 +5,85 @@
 <script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="only light">
-<!-- Private site: keep out of search engines (also sent as X-Robots-Tag in firebase.json) -->
-<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex" />
 <link rel="icon" href="/shared/site/favicon.ico?v=5" sizes="180x180">
-<link rel="icon" type="image/png" sizes="32x32" href="/shared/site/favicon-32.png?v=5">
 <link rel="icon" type="image/svg+xml" href="/shared/site/favicon.svg?v=5">
+<script>
+  // The hero's first-screen images (the aura and the light spirit's orb, the LCP candidates) are only requested once
+  // the hero's lazy chunk runs: start them now, at high priority. Not on the resume pages, which don't show them.
+  // The orb's srcset / sizes must match ORB_SOURCES (src/portfolio/data/hero.ts), or the preload is wasted.
+  if (!/^\/(design\/)?resume/.test(location.pathname)) {
+    [
+      { href: "/portfolio/hero/aura.webp" },
+      {
+        href: "/portfolio/hero/orb.webp",
+        imageSrcset: "/portfolio/hero/orb-sm.webp 400w, /portfolio/hero/orb.webp 1102w",
+        imageSizes: "(max-width: 1023px) 200px, 551px",
+      },
+    ].forEach(function (img) {
+      var l = document.createElement("link");
+      l.rel = "preload"; l.as = "image"; l.fetchPriority = "high"; l.href = img.href;
+      if (img.imageSrcset) { l.imageSrcset = img.imageSrcset; l.imageSizes = img.imageSizes; }
+      document.head.appendChild(l);
+    });
+  }
+</script>
 <link rel="apple-touch-icon" href="/shared/site/apple-touch-icon.png?v=6">
-<title>Vivian Lee</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<title>Vivian Lee — Design + Engineering</title>
+<meta name="description" content="Vivian Lee, product engineer and UI/UX designer in Brisbane. 8+ years shipping React, Vue and TypeScript products, design systems and visual editors.">
+<meta name="author" content="Vivian Lee">
+<link rel="canonical" href="%VITE_SITE_URL%/">
+<script>
+  // One HTML file serves every site route: point the canonical at this route ("/design/" → "/design"), not at "/".
+  document.querySelector('link[rel="canonical"]').href = "%VITE_SITE_URL%" + (location.pathname.replace(/\/+$/, "") || "/");
+</script>
+<!-- Link previews (LinkedIn, Slack, iMessage, email). -->
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="Vivian Lee">
+<meta property="og:title" content="Vivian Lee — Design + Engineering">
+<meta property="og:description" content="Product engineer and UI/UX designer. Portfolio, case studies and resume.">
+<meta property="og:url" content="%VITE_SITE_URL%/">
+<meta property="og:image" content="%VITE_SITE_URL%/shared/site/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Design + Engineering: the portfolio hero with orbit rings">
+<meta property="og:locale" content="en_AU">
+<meta property="profile:first_name" content="Vivian">
+<meta property="profile:last_name" content="Lee">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vivian Lee — Design + Engineering">
+<meta name="twitter:description" content="Product engineer and UI/UX designer. Portfolio, case studies and resume.">
+<meta name="twitter:image" content="%VITE_SITE_URL%/shared/site/og-image.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Vivian Lee",
+  "jobTitle": "Product Engineer",
+  "url": "%VITE_SITE_URL%/",
+  "address": { "@type": "PostalAddress", "addressLocality": "Brisbane", "addressCountry": "AU" },
+  "sameAs": ["https://www.linkedin.com/in/wyvl-vivian/"]
+}
+</script>
 </head>
 <body>
 <div id="root"></div>
+<script>
+  // The portfolio's loader (src/portfolio/hero/PageLoader.tsx), painted from the HTML so the first frame doesn't wait
+  // for the JavaScript (PageSpeed: First Contentful Paint). Same classes and SVG as PageLoader, so when React renders
+  // into #root (replacing this) its own loader takes over without a visible change. Keep the two in sync.
+  if (!/^\/(design\/)?resume/.test(location.pathname)) {
+    var night = matchMedia("(prefers-color-scheme: dark)").matches;
+    document.getElementById("root").innerHTML =
+      '<div role="status" aria-live="polite" class="fixed inset-0 z-[100] grid place-items-center bg-linear-to-b transition-opacity ease-out motion-reduce:transition-none ' +
+      (night ? "from-hero-night-from to-hero-night-to" : "from-hero-day-from to-hero-day-to") + ' text-white opacity-100">' +
+      '<svg aria-hidden="true" width="80" height="80" viewBox="0 0 80 80" class="overflow-visible">' +
+      '<path d="M8 40a32 12 0 1 0 64 0a32 12 0 1 0 -64 0" transform="rotate(-18 40 40)" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.25"/>' +
+      '<circle cx="40" cy="40" r="11" fill="none" stroke="currentColor" stroke-width="1.5" class="loader-core"/>' +
+      '<g transform="rotate(-18 40 40)" class="motion-reduce:hidden"><circle r="3.25" fill="none" stroke="currentColor" stroke-width="1.5">' +
+      '<animateMotion dur="1.4s" repeatCount="indefinite" path="M8 40a32 12 0 1 0 64 0a32 12 0 1 0 -64 0"/></circle></g>' +
+      '</svg><span class="sr-only">Loading</span></div>';
+  }
+</script>
 <script type="module" src="/src/shared/site/main.tsx"></script>
 </body>
 </html>

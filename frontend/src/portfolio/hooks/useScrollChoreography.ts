@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { animate, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
-import { STAGE } from "../data/hero";
+import { POINTER, SEQ_COMPANION, SEQ_K, SPIRIT_REST } from "../data/scroll";
+import { arc, centre, easeInOut, guideBox, lerp, lerpAngle, type Geom, type Point } from "../utils/choreographyMath";
+import { companionAt, type SceneGeom } from "../utils/introSequence";
 import {
-  COMPANION, PHASE, POINTER, REDUCED_CROSSFADE_MS, SEQ_COMPANION, SEQ_K, SPIRIT_REST,
-} from "../data/scroll";
-import {
-  angleFromDir, angleTo, arc, centre, clamp, companionAt, easeInOut, guideBox, lerp, lerpAngle, nudgePointer,
-  onScreen, pointerBoxAt, progress, type Box, type Geom, type Point, type SceneGeom,
-} from "../utils/choreographyMath";
-import {
-  activeSectionIdx, CHASE_Y_SHARE, choreograph, curveDuration, measureSections, moveStartFor, pickSectionSpot,
+  activeSectionIdx, choreograph, curveDuration, measureSections, pickSectionSpot,
   type DocRect, type Frame, type SectionSpan,
 } from "../utils/companionPath";
-
+import { sectionPointer } from "../utils/companionMotion";
+import { measureGeom } from "../utils/measureGeom";
+import useCompanionMover from "./useCompanionMover";
+import useDockPhase from "./useDockPhase";
 
 export type SpiritScroll = {
   shift: { x: MotionValue<number>; y: MotionValue<number> };
@@ -30,9 +28,6 @@ export type PointerBox = {
   rotate: MotionValue<number>;
   opacity: MotionValue<number>;
 };
-
-
-const px = (el: Element, prop: string) => parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0;
 
 // The intro → portfolio sequence (usePortfolioSequence): it owns the companion while #intro is the active section.
 export type SequenceLink = {
@@ -54,32 +49,26 @@ type Refs = {
 
 // The only scroll → motion mapping on /new. Outputs are motion values; nothing re-renders on scroll, except
 // one boolean when reduced motion snaps between its two states.
+//
+// Who owns the companion depends on where the page is:
+// - the hero runway (scrollYProgress < 1): choreograph(p) places it, frame by frame
+// - #top settled, or any later section: section mode moves it between resting spots (useCompanionMover)
+// - #intro: the intro → portfolio sequence dictates it (companionAt), and it chases that target
+// Every hand-off between them curves from where the companion was last drawn, so it never jumps.
 export default function useScrollChoreography(refs: Refs, reduced: boolean, seq: SequenceLink) {
   const { scrollYProgress, scrollY } = useScroll({ target: refs.section, offset: ["start start", "end end"] });
   const geom = useMotionValue<Geom | null>(null);
-  const fade = useMotionValue(1);   // reduced motion: the crossfade at each snap
-  const [snapped, setSnapped] = useState(false);
   const [introReady, setIntroReady] = useState(false);
-  // the dock sits at the bottom (p >= PHASE.dock[1]); read by the sound toggle, which shares the top-left corner below 1024px
-  const [docked, setDocked] = useState(false);
   const reducedRef = useRef(reduced);
   reducedRef.current = reduced;
+  // docked is read by the sound toggle, which shares the top-left corner below 1024px
+  const { fade, relTimed, snapped, docked } = useDockPhase(scrollYProgress, geom, seq.pp, reduced, reducedRef);
+  const {
+    posX, posY, mirrorM, stateRef: sectionStateRef, stop: stopSectionAnims, place, chase, animateToSpot,
+  } = useCompanionMover(reducedRef);
 
   const sectionLayoutRef = useRef<{ sections: SectionSpan[]; rects: DocRect[] }>({ sections: [], rects: [] });
-  const relTimed = useMotionValue(0);
-  const dockedRef = useRef(false);
-  const relAnimRef = useRef<{ stop: () => void } | null>(null);
-  const curveT = useMotionValue(0);
-  const posX = useMotionValue(0);
-  const posY = useMotionValue(0);
-  const mirrorM = useMotionValue(0);
   const mainTarget = useMotionValue<Point>({ x: 0, y: 0 });
-  const sectionStateRef = useRef<{
-    active: boolean;
-    targetC: Point;
-    targetM: number;
-    anims: { stop: () => void }[];
-  }>({ active: false, targetC: { x: 0, y: 0 }, targetM: 0, anims: [] });
 
   // Sequence ownership: the companion position it blends from on entry, and the pointer it dictates.
   const seqBlend = useMotionValue(1);
@@ -90,8 +79,6 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
   const lastRotateRef = useRef<number>(SEQ_COMPANION.restRotate);
   // where the companion was last drawn (any mode), so every hand-off starts from what is on screen
   const lastShownRef = useRef<{ c: Point; m: number }>({ c: { x: 0, y: 0 }, m: 0 });
-  // the sequence's chase target, so an unchanged target doesn't restart the springs
-  const chaseRef = useRef<{ x: number; y: number; m: number } | null>(null);
   // section mode → hero runway: curve from where the companion was onto the runway's (scroll-driven) path
   const handoff = useMotionValue(1);
   const handoffRef = useRef<{ from: { c: Point; m: number }; anim: { stop: () => void } | null }>(
@@ -157,75 +144,6 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
     });
     st.targetC = target.c;
     st.targetM = target.m;
-  };
-
-  const stopSectionAnims = () => {
-    for (const a of sectionStateRef.current.anims) a.stop();
-    sectionStateRef.current.anims = [];
-    chaseRef.current = null;
-  };
-
-  const place = (c: Point, m: number) => {
-    stopSectionAnims();
-    posX.set(c.x);
-    posY.set(c.y);
-    mirrorM.set(m);
-  };
-
-  // Spring toward a moving target, keeping the current velocity on every retarget (no kinks, no jumps).
-  const chase = (g: Geom, c: Point, m: number) => {
-    const prev = chaseRef.current;
-    if (prev && Math.abs(prev.x - c.x) < 0.5 && Math.abs(prev.y - c.y) < 0.5 && Math.abs(prev.m - m) < 0.001) return;
-    const sec = curveDuration(Math.hypot(c.x - posX.get(), c.y - posY.get()), g);
-    stopSectionAnims();
-    const spring = (visualDuration: number) => ({ type: "spring" as const, visualDuration, bounce: 0 });
-    sectionStateRef.current.anims = [
-      animate(posX, c.x, spring(sec)),
-      animate(posY, c.y, spring(sec * CHASE_Y_SHARE)),
-      animate(mirrorM, m, spring(sec)),
-    ];
-    chaseRef.current = { x: c.x, y: c.y, m };
-  };
-
-  const animateToSpot = (g: Geom, guide: Box, targetC: Point, targetM: number, snap: boolean) => {
-    const st = sectionStateRef.current;
-    const startC = { x: posX.get(), y: posY.get() };
-    const startM = mirrorM.get();
-    st.targetC = targetC;
-    st.targetM = targetM;
-    stopSectionAnims();
-    if (snap || reducedRef.current) {
-      place(targetC, targetM);
-      return;
-    }
-    const dx = targetC.x - startC.x;
-    const dy = targetC.y - startC.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const bulge = 0.28 * dist;
-    const nx = dy / dist;
-    const ny = -dx / dist;
-    const sign = ny <= 0 ? 1 : -1;
-    const minX = COMPANION.gutter + g.safe.left + guide.w / 2;
-    const maxX = g.vw - COMPANION.gutter - g.safe.right - guide.w / 2;
-    const minY = COMPANION.gutter + g.safe.top + guide.h / 2;
-    const maxY = g.vh - g.dockBottom - g.dockH - COMPANION.gutter - guide.h / 2;
-    const ctrlC = {
-      x: clamp((startC.x + targetC.x) / 2 + nx * bulge * sign, minX, maxX),
-      y: clamp((startC.y + targetC.y) / 2 + ny * bulge * sign, minY, maxY),
-    };
-    curveT.set(0);
-    st.anims = [
-      animate(curveT, 1, {
-        duration: curveDuration(dist, g),
-        ease: "easeInOut",
-        onUpdate: (t) => {
-          const mt = 1 - t;
-          posX.set(mt * mt * startC.x + 2 * mt * t * ctrlC.x + t * t * targetC.x);
-          posY.set(mt * mt * startC.y + 2 * mt * t * ctrlC.y + t * t * targetC.y);
-          mirrorM.set(lerp(startM, targetM, t));
-        },
-      }),
-    ];
   };
 
   // The runway frame's companion, or (mid hand-off) a curve from where it was onto that frame's position.
@@ -334,21 +252,8 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
       const dk = dock.current;
       const hst = host.current;
       if (!pin || !stg || !dk || !hst || !section.current) return;
-      const pinRect = pin.getBoundingClientRect();
-      const stageRect = stg.getBoundingClientRect();
-      const vw = document.documentElement.clientWidth;
       const isInitial = !geom.get();
-      geom.set({
-        vh: Math.min(pin.clientHeight, window.innerHeight),
-        vw,
-        stage: { left: stageRect.left - pinRect.left, top: stageRect.top - pinRect.top },
-        s: stageRect.width / STAGE.width,
-        dockTop: dk.offsetTop,
-        dockH: dk.offsetHeight,
-        dockBottom: px(dk, "--dock-bottom"),
-        safe: { top: px(hst, "--safe-top"), right: px(hst, "--safe-right"), left: px(hst, "--safe-left") },
-        phone: vw <= COMPANION.phoneMax,
-      });
+      geom.set(measureGeom(pin, stg, dk, hst));
       sectionLayoutRef.current = measureSections();
       syncRef.current(isInitial);
     };
@@ -367,14 +272,13 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
     return () => {
       alive = false;
       stopSectionAnims();
-      relAnimRef.current?.stop();
       seqState.anim?.stop();
       handoffState.anim?.stop();
       observer.disconnect();
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
-  }, [refs, geom]);
+  }, [refs, geom, stopSectionAnims]);
 
   useMotionValueEvent(scrollY, "change", () => {
     syncSectionPosition(false);
@@ -383,68 +287,6 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
   useMotionValueEvent(seq.scene, "change", () => {
     syncSectionPosition(false);
   });
-  // reduced motion: the sequence snaps K0 ↔ K5 at K1; crossfade like the hero's snap
-  const seqSnapRef = useRef(false);
-  useMotionValueEvent(seq.pp, "change", (v) => {
-    if (!reducedRef.current) return;
-    const snappedSeq = v >= SEQ_K.k1;
-    if (snappedSeq === seqSnapRef.current) return;
-    seqSnapRef.current = snappedSeq;
-    animate(fade, [0, 1], { duration: REDUCED_CROSSFADE_MS / 1000, ease: "easeOut" });
-  });
-
-  // Once the dock reaches the bottom (p >= PHASE.dock[1]), finish reaching the corner within relocateDurationSec.
-  useEffect(() => {
-    if (scrollYProgress.get() >= PHASE.dock[1]) {
-      dockedRef.current = true;
-      setDocked(true);
-      relTimed.set(1);
-    }
-  }, [scrollYProgress, relTimed]);
-
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    setDocked(v >= PHASE.dock[1]);
-    if (reducedRef.current) {
-      setSnapped(v >= PHASE.dock[1]);
-      return;
-    }
-    const isDocked = v >= PHASE.dock[1];
-    if (isDocked && !dockedRef.current) {
-      dockedRef.current = true;
-      relAnimRef.current?.stop();
-      const g = geom.get();
-      if (g) {
-        const travel = Math.max(0, g.vh - g.dockTop - g.dockH - g.dockBottom);
-        const shrinkEnd = onScreen(g, SPIRIT_REST).y + (SPIRIT_REST.height * g.s) / 2 + g.dockH / 2;
-        const moveStart = moveStartFor(g, shrinkEnd, travel);
-        const currentScrollRel = progress(v, [moveStart, PHASE.relocateEnd]);
-        relTimed.set(Math.max(relTimed.get(), currentScrollRel));
-      }
-      relAnimRef.current = animate(relTimed, 1, { duration: PHASE.relocateDurationSec, ease: "linear" });
-    } else if (!isDocked && dockedRef.current) {
-      dockedRef.current = false;
-      relAnimRef.current?.stop();
-      relAnimRef.current = animate(relTimed, 0, { duration: 0.3, ease: "easeOut" });
-    }
-  });
-  useEffect(() => {
-    if (!reduced) {
-      fade.set(1);
-      return;
-    }
-    setSnapped(scrollYProgress.get() >= PHASE.dock[1]);
-  }, [reduced, fade, scrollYProgress]);
-  const firstSnap = useRef(true);
-  useEffect(() => {
-    if (firstSnap.current) {
-      firstSnap.current = false;
-      return;
-    }
-    if (!reduced) return;
-    const anim = animate(fade, [0, 1], { duration: REDUCED_CROSSFADE_MS / 1000, ease: "easeOut" });
-    return () => anim.stop();
-  }, [snapped, reduced, fade]);
-
   const frame = useTransform((): Frame | null => {
     const g = geom.get();
     const p = scrollYProgress.get();
@@ -495,31 +337,9 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
     const c = { x: posX.get(), y: posY.get() };
     const m = mirrorM.get();
     lastShownRef.current = { c, m };
-    const ptr = pointerBoxAt(c, fr.guide.w, fr.guide.h, m);
-    const ptrCenter = { x: ptr.x + ptr.size / 2, y: ptr.y + ptr.size / 2 };
-    const mainAngle = angleTo(ptrCenter, mainTarget.get());
-    const vx = posX.getVelocity();
-    const vy = posY.getVelocity();
-    const speed = Math.hypot(vx, vy);
-    const pointerRotate = speed > 20
-      ? lerpAngle(mainAngle, angleFromDir(vx, vy), clamp((speed - 20) / 120))
-      : mainAngle;
-    const nudgedPtr = nudgePointer(ptr, fr.guide.w, pointerRotate);
-    lastRotateRef.current = pointerRotate;
-
-    return {
-      c,
-      w: fr.guide.w,
-      h: fr.guide.h,
-      m,
-      pointer: {
-        x: nudgedPtr.x,
-        y: nudgedPtr.y,
-        size: nudgedPtr.size,
-        rotate: pointerRotate,
-        opacity: fr.pointer.opacity,
-      },
-    };
+    const ptr = sectionPointer(c, m, fr.guide, mainTarget.get(), { x: posX.getVelocity(), y: posY.getVelocity() });
+    lastRotateRef.current = ptr.rotate;
+    return { c, w: fr.guide.w, h: fr.guide.h, m, pointer: { ...ptr, opacity: fr.pointer.opacity } };
   });
 
   const out = {

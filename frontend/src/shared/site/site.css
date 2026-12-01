@@ -6,8 +6,8 @@
 @source "../../resume";
 
 @theme {
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;   /* portfolio */
-  --font-resume: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;   /* portfolio */
+  --font-resume: "Inter Variable", "Inter", "Helvetica Neue", Arial, sans-serif;
 
   /* one palette: both pages already share these values */
   --color-ink: #2a2c33;          /* headings, bold */

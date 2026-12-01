@@ -2,10 +2,10 @@ import { useId, type CSSProperties } from "react";
 import { motion, useTransform } from "motion/react";
 import FolderCard from "./FolderCard";
 import { goToCaseStudy } from "../utils/goToCaseStudy";
-import { cardBox } from "../utils/choreographyMath";
+import { cardBox } from "../utils/folderSpill";
 import type { PortfolioSequence } from "../hooks/usePortfolioSequence";
 import { CLOUD, FOLDER, FOLDER_CARDS, FOLDER_OPEN, type FolderCard as FolderCardData } from "../data/folder";
-import { folderOpenAt } from "../utils/choreographyMath";
+import { folderOpenAt } from "../utils/folderSpill";
 import { FOLDER_CARD_LABEL } from "../data/cursor";
 
 type FolderAssemblyProps = { layer: "cards" | "cloud"; assembly: PortfolioSequence["assembly"]; spill: PortfolioSequence["spill"] };

@@ -1,5 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// self-hosted Inter (variable, 100–900): bundled with the CSS, so no render-blocking Google Fonts request
+import '@fontsource-variable/inter/wght.css'
 import './site.css'
 import SiteApp from './SiteApp.tsx'
 

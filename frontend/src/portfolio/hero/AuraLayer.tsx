@@ -6,7 +6,7 @@ type AuraLayerProps = { nx: MotionValue<number>; ny: MotionValue<number> };
 const { aura } = LAYER_DELTA;
 
 // Back layer: the purple/blue gradient (Figma "BG GRADIENT"). Drifts and stretches a little toward the
-// "moved state" shape; the blur is baked in, so only its transform changes. A PNG rendered from aura.svg (its
+// "moved state" shape; the blur is baked in, so only its transform changes. A WebP rendered from aura.svg (at 340 px: it is all blur, so it upscales cleanly) (its
 // 100px feGaussianBlur): iOS Safari clips or drops a filter that large inside this scaled, perspective stage.
 export default function AuraLayer({ nx, ny }: AuraLayerProps) {
   const x = useTransform(nx, (v) => -v * aura.x);
@@ -15,10 +15,11 @@ export default function AuraLayer({ nx, ny }: AuraLayerProps) {
 
   return (
     <motion.img
-      src="/portfolio/hero/aura.png"
+      src="/portfolio/hero/aura.webp"
       alt=""
       aria-hidden
       draggable={false}
+      fetchPriority="high"
       className="pointer-events-none absolute max-w-none will-change-transform"
       style={{
         ...AURA_BOX,

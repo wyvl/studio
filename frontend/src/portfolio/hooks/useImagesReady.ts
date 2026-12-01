@@ -1,16 +1,22 @@
 import { useEffect, useState } from "react";
+import type { PreloadImage } from "../data/preload";
 
 // Fetch + decode each image off-DOM (it lands in the HTTP cache, so the real <img> paints at once).
 // A failed image counts as done: it must never hold the page.
-function preload(src: string): Promise<void> {
+function preload(image: PreloadImage): Promise<void> {
   const img = new Image();
   img.decoding = "async";
-  img.src = src;
+  if (typeof image === "string") img.src = image;
+  else {
+    img.sizes = image.sizes;   // sizes and srcset before src, so the browser picks once
+    img.srcset = image.srcSet;
+    img.src = image.src;
+  }
   return img.decode().catch(() => undefined);
 }
 
 // True once every src is loaded and decoded, or after timeoutMs, whichever comes first.
-export default function useImagesReady(srcs: readonly string[], timeoutMs: number): boolean {
+export default function useImagesReady(srcs: readonly PreloadImage[], timeoutMs: number): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let alive = true;

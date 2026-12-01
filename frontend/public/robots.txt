@@ -1,9 +1,8 @@
-# Private wedding site — not for search results.
-#
-# Search engines are allowed to fetch pages only so they can see the
-# `noindex` directive (meta tag + X-Robots-Tag header) and drop the site.
-# A blanket `Disallow: /` would hide that directive, and Google can still
-# list a disallowed URL (without content) if it's linked from elsewhere.
+# The portfolio and resume (/, /design, /resume, /design/resume) are indexable.
+# The private wedding pages are not: they send `noindex` (meta tag in app.html +
+# X-Robots-Tag in firebase.json). Search engines may still fetch them so they can
+# see that directive and drop them; a `Disallow` would hide it, and Google can
+# still list a disallowed URL (without content) if it's linked from elsewhere.
 User-agent: *
 Allow: /
 

@@ -2,12 +2,12 @@ import { useRef } from "react";
 import { motion, useMotionValueEvent, useTransform } from "motion/react";
 import FolderCard from "./FolderCard";
 import { goToCaseStudy } from "../utils/goToCaseStudy";
-import { cardBox } from "../utils/choreographyMath";
+import { cardBox } from "../utils/folderSpill";
 import type { BeliefSlots, PortfolioSequence } from "../hooks/usePortfolioSequence";
 import { FOLDER_CARDS, type FolderCard as FolderCardData } from "../data/folder";
 import { PROJECTS } from "../data/projects";
 import { FOLDER_CARD_LABEL } from "../data/cursor";
-import type { BeliefSlot } from "../utils/choreographyMath";
+import type { BeliefSlot } from "../utils/folderSpill";
 
 type BeliefCardsProps = { slots: BeliefSlots | null; spill: PortfolioSequence["spill"] };
 

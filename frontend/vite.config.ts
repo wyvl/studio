@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { ServerResponse } from 'node:http'
 import { defineConfig, type Connect, type Plugin } from 'vite'
+import type { OutputBundle } from 'rollup'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { LEGACY_REDIRECTS, isLegacyPath, isSitePath, normalizePath } from './src/shared/site/routes'
@@ -160,6 +161,53 @@ function spaFallback(isDev: boolean): Plugin {
   }
 }
 
+// The portfolio's hero (src/portfolio/hero/RedesignTop.tsx) is a lazy chunk, so the browser would only ask for it
+// (and the motion library it pulls in) after the entry script has downloaded and run: an extra round trip before
+// the hero, the page's LCP, can paint. This writes modulepreload links for that chunk and its imports into
+// site.html, added only on the portfolio routes so the resume pages don't download the hero. Build only: the dev
+// server serves modules unbundled.
+const HERO_ENTRY = 'src/portfolio/hero/RedesignTop.tsx'
+
+function heroModulePreload(): Plugin {
+  const chunkFiles = (bundle: OutputBundle): string[] => {
+    const hero = Object.values(bundle).find(
+      (c) => c.type === 'chunk' && c.isDynamicEntry && c.facadeModuleId?.endsWith(HERO_ENTRY),
+    )
+    if (!hero || hero.type !== 'chunk') return []
+    const files = new Set<string>()
+    const visit = (file: string) => {
+      if (files.has(file)) return
+      files.add(file)
+      const chunk = bundle[file]
+      if (chunk?.type === 'chunk') chunk.imports.forEach(visit)
+    }
+    visit(hero.fileName)
+    return [...files]
+  }
+  return {
+    name: 'hero-modulepreload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle || !ctx.filename.endsWith('site.html')) return
+        // skip what the entry already preloads (React)
+        const hrefs = chunkFiles(ctx.bundle).map((f) => `/${f}`).filter((href) => !html.includes(href))
+        if (!hrefs.length) return
+        return [
+          {
+            tag: 'script',
+            injectTo: 'head',
+            children:
+              `if(!/^\\/(design\\/)?resume/.test(location.pathname))${JSON.stringify(hrefs)}.forEach(function(h){` +
+              `var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=h;document.head.appendChild(l)})`,
+          },
+        ]
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isDev = mode === 'dev'
@@ -182,6 +230,7 @@ export default defineConfig(({ mode }) => {
       publicAssetsManifest(),
       localReferences(isDev),
       spaFallback(isDev),
+      heroModulePreload(),
     ],
   }
 })

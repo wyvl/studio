@@ -16,8 +16,8 @@ export type GradientBlobProps =
   | (BlobBase & { kind: "image"; reveal?: never });   // resume: PNG — Safari prints CSS gradients as black discs
 
 const BLOB_SRC = {
-  hero: "/resume/images/resume-blob-hero.png",
-  teal: "/resume/images/resume-blob-teal.png",
+  hero: "/resume/images/resume-blob-hero.webp",
+  teal: "/resume/images/resume-blob-teal.webp",
 } as const satisfies Record<BlobTone, SiteImageSrc>;
 
 export default function GradientBlob(props: GradientBlobProps) {
