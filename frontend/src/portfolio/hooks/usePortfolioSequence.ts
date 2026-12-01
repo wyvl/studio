@@ -11,6 +11,7 @@ import { COMPANION, REDUCED_CROSSFADE_MS, SEQ_FIT, SEQ_K, WORD, WORD_FONT } from
 import { FOLDER, FOLDER_CARDS, FOLDER_OPEN, SPILL, type FolderCardId } from "../data/folder";
 import { SOUND } from "../data/sound";
 import { playSound } from "../utils/sound";
+import { onHeroSettled } from "../utils/heroSettled";
 
 const RISE_REARM = 0.05;   // pp below K3 that re-arms the folder-rise sound
 
@@ -205,11 +206,13 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
     let alive = true;
     document.fonts.ready.then(() => alive && measure());
 
-    // Outfit, subset to the word's glyphs, on /new only; removed on unmount (like usePageChrome)
+    // Outfit, subset to the word's glyphs, on /new only; removed on unmount (like usePageChrome). Requested once the
+    // hero is on screen (utils/heroSettled.ts): the word is further down, and the font's two Google origins would
+    // otherwise compete with the hero's first screen on a slow connection.
     const link = document.createElement("link");
     link.rel = "stylesheet";
     link.href = WORD_FONT.href;
-    document.head.appendChild(link);
+    const cancelFont = onHeroSettled(() => document.head.appendChild(link));
     link.addEventListener("load", () => {
       document.fonts.load(`${WORD.weight} 100px ${WORD_FONT.family}`, WORD.text).then(
         () => alive && measure(),
@@ -222,6 +225,7 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
       observer.disconnect();
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
+      cancelFont();
       link.remove();
     };
   }, [refs, scene, track, pp, spillGeom, slotsMV]);

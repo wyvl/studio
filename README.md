@@ -28,6 +28,15 @@ https://github.com/user-attachments/assets/29ee658e-21c8-4e26-a52f-7e5b746005c7
 - **Day and night themes** that follow your system setting.
 - **Accessible by design**: reduced motion, forced colours and touch each get their own behaviour, and the game is announced to screen readers.
 
+### Performance
+
+The animated hero, sound and liquid-glass effects still score near-perfect in Lighthouse (measured December 2026; [run it yourself on PageSpeed Insights](https://pagespeed.web.dev/analysis?url=https://wyvlvivian.web.app/)).
+
+|         | Performance | Accessibility | Best Practices | SEO | Agentic Browsing |
+|---------|:-:|:-:|:-:|:-:|:-:|
+| Desktop | 100 | 100 | 96 | 100 | 2/2 |
+| Mobile  | 98  | 100 | 96 | 100 | 2/2 |
+
 ## Wedding Invitation & Event App: Live Demo
 
 A mobile-first wedding experience, taken from concept to implementation.

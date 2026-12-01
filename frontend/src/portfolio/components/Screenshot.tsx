@@ -4,6 +4,7 @@ import Image, { type SiteImageSrc } from "../../shared/site/components/Image";
 import { revealAttrs, type Reveal } from "../../shared/site/utils/reveal";
 import { BROWSER_ICONS, type BrowserIconName } from "../data/browserIcons";
 import { IPHONE_FRAME, WEB_FRAME } from "../data/frames";
+import useHeroSettled from "../hooks/useHeroSettled";
 
 // A case-study screenshot in its frame (docs/designs/2026-11-29-portfolio-case-study-frames-day-colours-folder-size.md).
 // The outer box IS the screenshot's visible rect — callers place it exactly as they placed the bare <img> before —
@@ -58,7 +59,12 @@ const TONES = {
 const wu = (n: number) => `calc(var(--wu) * ${n})`;
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
-export default function Screenshot(props: ScreenshotProps) {
+export default function Screenshot(screenshot: ScreenshotProps) {
+  // A lazy shot requests nothing until the hero is on screen (utils/heroSettled.ts): the case studies are far below
+  // it, but within the browser's lazy-load distance while the hero is still loading, so they'd compete with its first
+  // screen on a slow phone (PageSpeed: LCP). The width/height attributes hold the layout meanwhile.
+  const settled = useHeroSettled();
+  const props: ShotProps = { ...screenshot, held: screenshot.loading === "lazy" && !settled };
   const { frame, className, style, reveal, tilt } = props;
   const r = revealAttrs(reveal, "rv-shot");
   // the box anchors its chrome; callers usually place it absolutely, otherwise it is relative
@@ -93,9 +99,12 @@ export default function Screenshot(props: ScreenshotProps) {
 }
 
 type Placed = { box: string; boxStyle: CSSProperties; dataReveal: "item" | "self" | undefined };
+// held: don't request the images yet (see Screenshot)
+type ShotProps = ScreenshotProps & { held: boolean };
 
 // The screenshot itself: width-fitted, natural height. A legacy crop shows only the screenshot inside its old margin.
-function Shot({ src, alt, width, height, crop, loading, decoding }: ScreenshotProps) {
+function Shot({ src: file, held, alt, width, height, crop, loading, decoding }: ShotProps) {
+  const src = held ? undefined : file;
   if (!crop) {
     return <Image variant="shot" src={src} alt={alt} width={width} height={height} loading={loading} decoding={decoding} className="relative w-full" />;
   }
@@ -118,7 +127,7 @@ function Shot({ src, alt, width, height, crop, loading, decoding }: ScreenshotPr
 
 // iPhone 14: the box is the phone's screen; the screenshot is width-fitted and top-anchored, any bottom overflow is
 // clipped, and a short capture leaves its `fill` below. The bezel (and its shadow) hang outside the box.
-function PhoneShot(p: ScreenshotProps & Placed) {
+function PhoneShot(p: ShotProps & Placed) {
   const f = IPHONE_FRAME;
   const bezel = {
     left: pct(-f.screen.x, f.screen.w),
@@ -137,7 +146,7 @@ function PhoneShot(p: ScreenshotProps & Placed) {
       <img
         aria-hidden
         alt=""
-        src={f.src}
+        src={p.held ? undefined : f.src}
         width={f.w}
         height={f.h}
         loading={p.loading}
@@ -150,7 +159,7 @@ function PhoneShot(p: ScreenshotProps & Placed) {
 }
 
 // Safari-style window (Figma "web browser light" / "dark"): the screenshot is never cropped; the window is sized to it.
-function WebShot(p: ScreenshotProps & Placed & { tone: Tone }) {
+function WebShot(p: ShotProps & Placed & { tone: Tone }) {
   const t = TONES[p.tone];
   const W = WEB_FRAME;
   const edge = { top: wu(-W.toolbar), left: wu(-W.inset), right: wu(-W.inset) } as const;

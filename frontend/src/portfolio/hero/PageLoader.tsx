@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { HeroTheme } from "../hooks/useHeroTheme";
 import { LOADER_FADE_MS, LOADER_MIN_MS } from "../data/preload";
+import { markHeroSettled } from "../utils/heroSettled";
 
 type PageLoaderProps = { theme: HeroTheme; done?: boolean };
 
@@ -29,7 +30,10 @@ export default function PageLoader({ theme, done = false }: PageLoaderProps) {
   useEffect(() => {
     if (!lifted) return;
     shownAt = null;
-    const t = window.setTimeout(() => setGone(true), LOADER_FADE_MS);
+    const t = window.setTimeout(() => {
+      setGone(true);
+      markHeroSettled();   // the hero is on screen: deferred loads may start (utils/heroSettled.ts)
+    }, LOADER_FADE_MS);
     return () => window.clearTimeout(t);
   }, [lifted]);
   if (gone) return null;

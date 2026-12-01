@@ -9,7 +9,7 @@ export type ImageVariant = "shot" | "card";
 
 export type ImageProps = {
   variant: ImageVariant;
-  src: SiteImageSrc;
+  src: SiteImageSrc | undefined;   // undefined: nothing is requested yet (the caller is holding the load back)
   alt: string;
   width: number;
   height: number;
