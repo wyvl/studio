@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 import {
-  ASLEEP_GAZE_DY, EXPRESSIONS, EYE_GRAIN, LOOKING, EYES, GAZE_BOTTOM_INSET, GAZE_OVERFLOW, GAZE_REACH, GAZE_SPRING, LAYER_DELTA,
+  ASLEEP_GAZE_DY, EYE_GRAIN, EYES, GAZE_REACH, GAZE_SPRING, LAYER_DELTA,
   LAYER_Z, ORB, ORB_IMG, ORB_SOURCES, PERSPECTIVE, SPIRIT_BOX, WANDER,
 } from "../data/hero";
 import { HOLD_CURSOR_LABEL } from "../data/cursor";
@@ -9,6 +9,7 @@ import type { CompanionDrag } from "../hooks/useCompanionDrag";
 import type { LightSpiritMood } from "../hooks/useLightSpiritMood";
 import type { SpiritScroll } from "../hooks/useScrollChoreography";
 import { useCoarsePointer } from "../hooks/useStagePointer";
+import { EYES_CENTER, gazeOffset, maxTravel } from "../utils/spiritGaze";
 
 type LightSpiritProps = {
   nx: MotionValue<number>;
@@ -21,47 +22,9 @@ type LightSpiritProps = {
 
 const { spirit: delta } = LAYER_DELTA;
 
-// Where the gaze is measured from: midway between the eyes, in SPIRIT_BOX px.
-const EYES_CENTER = {
-  x: (EYES[0].x + EYES[1].x + EYES[1].w) / 2,
-  y: EYES[0].y + EYES[0].h / 2,
-};
-
-// Corners of both eyes at their largest while the gaze can move (looking's lead eye, asleep's wide dashes), in
-// SPIRIT_BOX px: these must stay inside the orb. Held eyes don't move (the gaze is centred), so they don't count.
-const EYE_CORNERS = EYES.flatMap((eye) => {
-  const halfH = (eye.h * Math.max(LOOKING.lead.sy, EXPRESSIONS.asleep[eye.id].sy)) / 2;
-  const halfW = (eye.w * Math.max(LOOKING.lead.sx, EXPRESSIONS.asleep[eye.id].sx)) / 2;
-  const cx = eye.x + eye.w / 2;
-  const cy = eye.y + eye.h / 2;
-  return [
-    [cx - halfW, cy - halfH], [cx + halfW, cy - halfH], [cx - halfW, cy + halfH], [cx + halfW, cy + halfH],
-  ] as const;
-});
-
-// The body squash (asleep) is anchored at the orb's bottom centre.
+// The body squash (asleep) is anchored at the orb's bottom centre; a reaction's sway and tilt turn about its centre.
 const BODY_ORIGIN = `${ORB.cx}px ${ORB.cy + ORB.ry}px`;
-
-// How far the eyes can travel in direction (ux, uy) before a corner leaves the orb (grown by GAZE_OVERFLOW;
-// the lower half pulled in by GAZE_BOTTOM_INSET).
-function maxTravel(ux: number, uy: number): number {
-  const rx = ORB.rx * (1 + GAZE_OVERFLOW);
-  const ryTop = ORB.ry * (1 + GAZE_OVERFLOW);
-  const ryBottom = ORB.ry * (1 + GAZE_OVERFLOW - GAZE_BOTTOM_INSET);
-  const inside = (t: number) =>
-    EYE_CORNERS.every(([x, y]) => {
-      const dy = y + uy * t - ORB.cy;
-      return ((x + ux * t - ORB.cx) / rx) ** 2 + (dy / (dy > 0 ? ryBottom : ryTop)) ** 2 <= 1;
-    });
-  let lo = 0;
-  let hi = Math.max(rx, ryTop) * 2;
-  for (let i = 0; i < 16; i++) {
-    const mid = (lo + hi) / 2;
-    if (inside(mid)) lo = mid;
-    else hi = mid;
-  }
-  return lo;
-}
+const POSE_ORIGIN = `${ORB.cx}px ${ORB.cy}px`;
 
 // Figma "0 0": the cyan orb and its eyes on one layer, so the eyes can never drift out of the orb.
 // Parallax moves the whole layer; gaze moves only the eyes, anywhere inside the orb.
@@ -107,17 +70,19 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
   const gazeX = useSpring(gazeTargetX, GAZE_SPRING);
   const gazeY = useSpring(gazeTargetY, GAZE_SPRING);
 
-  const { notePointer, noteGaze, expression } = spirit;
+  const { notePointer, expression, gaze: reactGaze } = spirit;
 
   useEffect(() => {
     gazeTargetX.set(0);
     gazeTargetY.set(0);
     if (reduced) return;
 
-    // Held: look straight ahead; asleep: eyes a little low and still. Neither follows the pointer nor wanders.
+    // Held: look straight ahead; asleep: eyes a little low and still; reacting: where the reaction looks. None of
+    // them follows the pointer or wanders.
     const fixedGaze = () => {
       const e = expression.get();
       if (e === "held") return { x: 0, y: 0 };
+      if (e === "reacting") return gazeOffset(reactGaze.x.get(), reactGaze.y.get());
       if (e === "asleep") return { x: 0, y: ASLEEP_GAZE_DY * ORB.ry };
       return null;
     };
@@ -125,19 +90,26 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
     let holdUntil = 0;
     let prevExpr = expression.get();
     const unsubExpr = expression.on("change", (e) => {
-      const woke = prevExpr === "asleep" && e !== "asleep";
+      const woke = (prevExpr === "asleep" || prevExpr === "reacting") && e !== prevExpr;
       prevExpr = e;
       const f = fixedGaze();
       if (f) {
         gazeTargetX.set(f.x);
         gazeTargetY.set(f.y);
       } else if (woke) {
-        // just woke up: look around straight away (wander keeps glancing until the pointer moves)
+        // just woke up / finished a reaction: look around straight away (wander keeps glancing until the pointer moves)
         window.clearTimeout(timer);
         wander();
       }
     });
-    const shown = () => scroll?.visibility?.get() !== "hidden";
+    // a reaction's gaze is keyframed: follow it while reacting
+    const followReaction = () => {
+      if (expression.get() !== "reacting") return;
+      const g = gazeOffset(reactGaze.x.get(), reactGaze.y.get());
+      gazeTargetX.set(g.x);
+      gazeTargetY.set(g.y);
+    };
+    const unsubGaze = [reactGaze.x.on("change", followReaction), reactGaze.y.on("change", followReaction)];
 
     // Points the eyes at a screen position; returns the distance from the spirit in px.
     const lookAt = (clientX: number, clientY: number) => {
@@ -153,8 +125,6 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
       const travel = maxTravel(ux, uy) * Math.min(1, dist / (GAZE_REACH * k));
       gazeTargetX.set(ux * travel);
       gazeTargetY.set(uy * travel);
-      // the eye on the gaze side grows (only the visible spirit — stage or companion — reports)
-      if (shown()) noteGaze(ux);
       return dist;
     };
 
@@ -188,6 +158,7 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
       window.addEventListener("pointermove", onMove, { passive: true });
       return () => {
         unsubExpr();
+        unsubGaze.forEach((u) => u());
         window.clearTimeout(timer);
         window.removeEventListener("pointermove", onMove);
       };
@@ -218,13 +189,14 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
     window.addEventListener("touchcancel", onLift, { passive: true });
     return () => {
       unsubExpr();
+      unsubGaze.forEach((u) => u());
       window.clearTimeout(timer);
       window.removeEventListener("touchstart", onTap);
       window.removeEventListener("touchmove", onDrag);
       window.removeEventListener("touchend", onLift);
       window.removeEventListener("touchcancel", onLift);
     };
-  }, [reduced, coarse, notePointer, noteGaze, expression, scroll, gazeTargetX, gazeTargetY]);
+  }, [reduced, coarse, notePointer, expression, reactGaze, scroll, gazeTargetX, gazeTargetY]);
 
   return (
     <motion.div
@@ -241,6 +213,12 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
         opacity,
       }}
     >
+      {/* the reaction pose (sway, hop, tilt) about the orb's centre; the hit area stays outside it, so a hop never
+          moves the target from under the finger */}
+      <motion.div
+        className="absolute inset-0"
+        style={{ x: spirit.body.x, y: spirit.body.y, rotate: spirit.body.rotate, transformOrigin: POSE_ORIGIN }}
+      >
       {/* the body: orb + eyes, squashed together (asleep) about the orb's bottom centre */}
       <motion.div
         className="absolute inset-0"
@@ -290,19 +268,21 @@ export default function LightSpirit({ nx, ny, spirit, scroll, placement = "stage
         ))}
       </svg>
       </motion.div>
+      </motion.div>
       {drag && (
-        // the companion's hold & drag hit area: the orb's ellipse. Out of the tab order; the click bob moves nothing.
+        // the companion's hold & drag / tap hit area: the orb's ellipse. Out of the tab order; the click bob moves nothing.
         <div
           ref={drag.bind}
           data-cursor-label={HOLD_CURSOR_LABEL}
           data-no-click-glow
-          className="pointer-events-auto absolute cursor-grab rounded-[50%] active:cursor-grabbing"
+          // touch-action none: a press on the companion is always the companion's (drag or tap), never a page scroll
+          className="pointer-events-auto absolute cursor-grab rounded-[50%] select-none [-webkit-touch-callout:none] active:cursor-grabbing"
           style={{
             left: ORB.cx - ORB.rx,
             top: ORB.cy - ORB.ry,
             width: ORB.rx * 2,
             height: ORB.ry * 2,
-            touchAction: "pan-y pinch-zoom",
+            touchAction: "none",
           }}
         >
           <span data-bob />

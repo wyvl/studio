@@ -1,11 +1,15 @@
 import { useEffect, useRef, type RefObject } from "react";
 import {
-  RING_DEPTH, RING_PERIOD_S, RING_TRACKS, SATELLITE_BACK_OPACITY, SATELLITES, TRACK_SAMPLES, type RingId,
+  ORBIT_LABEL, RING_DEPTH, RING_PERIOD_S, RING_TRACKS, SATELLITE_BACK_OPACITY, SATELLITE_RADIUS, SATELLITES, TRACK_SAMPLES,
+  type RingId,
 } from "../data/hero";
+import { flipOpacity, labelPlacement, orbitLabelTracks, type LabelEls } from "../utils/orbitLabel";
 import { sampleClosedPath } from "../utils/ringTrack";
 
 type Dots = RefObject<(SVGCircleElement | null)[]>;
 type Tracks = RefObject<Partial<Record<RingId, SVGPathElement | null>>>;
+// The orbit name label's elements; `key` changes whenever its text does (variant, phone), so it is measured again.
+type Label = { els: RefObject<LabelEls>; key: string };
 
 // Points along one ring path plus, per point, its depth (−1 nearest … +1 farthest, see RING_DEPTH).
 type Table = { x: Float32Array; y: Float32Array; depth: Float32Array };
@@ -85,8 +89,19 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 // exactly on the line). Each dot exists twice: `back` (behind the light spirit and the lockup) and `front`;
 // on the far half of its ring (depth > 0) the back copy shows, dimmed, elsewhere the front one.
 // running: animate (false pauses, e.g. off-screen). still: reduced motion, Figma positions, no dimming.
-export default function useSatellites(tracks: Tracks, back: Dots, front: Dots, running: boolean, still: boolean) {
+// label: the orbit name label rides behind ORBIT_LABEL.satellite at that dot's exact phase
+// (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §1.4).
+export default function useSatellites(
+  tracks: Tracks,
+  back: Dots,
+  front: Dots,
+  running: boolean,
+  still: boolean,
+  label?: Label,
+) {
   const elapsed = useRef(0);
+  const labelEls = label?.els;
+  const labelKey = label?.key;
 
   useEffect(() => {
     return start();
@@ -102,12 +117,45 @@ export default function useSatellites(tracks: Tracks, back: Dots, front: Dots, r
         return table ? nearestPhase(table, sat.x, sat.y) : 0;
       });
 
+      // the label: its tracks, and its text length (measured once the font is in; 0 = not yet, keep it hidden)
+      const labelTracks = labelEls ? orbitLabelTracks() : null;
+      let textLen = 0;
+      let cancelled = false;
+      const measure = () => {
+        const el = labelEls?.current["front-rev"].text;
+        textLen = el ? el.getComputedTextLength() : 0;
+      };
+      const drawLabel = (phase: number) => {
+        const els = labelEls?.current;
+        const table = tables[ORBIT_LABEL.ring];
+        if (!els || !labelTracks || !table) return;
+        const show = textLen > 0 && labelTracks.n === table.depth.length;
+        let fwd = 0;
+        let rev = 0;
+        if (show) {
+          const p = labelPlacement(labelTracks, phase, textLen, SATELLITE_RADIUS + ORBIT_LABEL.dotGap);
+          const o = flipOpacity(table.depth[p.forwardMid], table.depth[p.reverseMid], ORBIT_LABEL.flip);
+          fwd = o.forward;
+          rev = o.reverse;
+          for (const part of ["back", "front"] as const) {
+            els[`${part}-fwd`].path?.setAttribute("startOffset", p.forward.toFixed(2));
+            els[`${part}-rev`].path?.setAttribute("startOffset", p.reverse.toFixed(2));
+          }
+        }
+        for (const part of ["back", "front"] as const) {
+          const k = part === "back" ? ORBIT_LABEL.backOpacity : ORBIT_LABEL.frontOpacity;
+          els[`${part}-fwd`].text?.setAttribute("opacity", (k * fwd).toFixed(3));
+          els[`${part}-rev`].text?.setAttribute("opacity", (k * rev).toFixed(3));
+        }
+      };
+
       const draw = () => {
         SATELLITES.forEach((sat, i) => {
           const table = tables[sat.ring];
           if (!table) return;
           const n = table.x.length;
           const phase = (phases[i] + (still ? 0 : elapsed.current / RING_PERIOD_S[sat.ring])) % 1;
+          if (i === ORBIT_LABEL.satellite) drawLabel(phase);
           const f = phase * n;
           const i0 = Math.floor(f) % n;
           const i1 = (i0 + 1) % n;
@@ -126,8 +174,21 @@ export default function useSatellites(tracks: Tracks, back: Dots, front: Dots, r
         });
       };
 
+      measure();
       draw();
-      if (!running || still) return () => {};
+      // measure again once the web font is in (the first measure may be the fallback font's)
+      if (labelEls) {
+        document.fonts?.ready.then(() => {
+          if (cancelled) return;
+          measure();
+          draw();
+        });
+      }
+      if (!running || still) {
+        return () => {
+          cancelled = true;
+        };
+      }
       let last = performance.now();
       let frame = requestAnimationFrame(function tick(now) {
         elapsed.current += (now - last) / 1000;
@@ -135,7 +196,10 @@ export default function useSatellites(tracks: Tracks, back: Dots, front: Dots, r
         draw();
         frame = requestAnimationFrame(tick);
       });
-      return () => cancelAnimationFrame(frame);
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+      };
     }
-  }, [tracks, back, front, running, still]);
+  }, [tracks, back, front, running, still, labelEls, labelKey]);
 }

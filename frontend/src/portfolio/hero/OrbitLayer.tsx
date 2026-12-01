@@ -1,5 +1,7 @@
 import { useId, type RefObject } from "react";
 import { motion, type MotionStyle } from "motion/react";
+import OrbitLabel from "./OrbitLabel";
+import { orbitLabelTracks, type LabelEls } from "../utils/orbitLabel";
 import {
   ORBIT_BOX, RING_DEPTH, RING_FADE, RING_NEAR_SHADOW, RING_NEAR_WIDTH, RING_NEAR_WIDTH_UNTIL, RING_PATHS,
   RING_TRACKS, SATELLITE_RADIUS, SATELLITES, type RingId,
@@ -11,6 +13,7 @@ type OrbitLayerProps = {
   transform: MotionStyle;          // the ring's own; shared by its two parts so line and dots never separate
   dots: RefObject<(SVGCircleElement | null)[]>;
   tracks?: RefObject<Partial<Record<RingId, SVGPathElement | null>>>;   // back part: the path the dots ride on
+  label?: { els: RefObject<LabelEls>; parts: readonly string[]; fontSize: number };   // the orbit name label (ring B)
 };
 
 const HALF_PLANE = 4000;   // px; far larger than the ring box, so the clip is a true half-plane
@@ -42,9 +45,10 @@ function depthAxis(ring: RingId) {
 // spirit and the lockup), the front part the near half (over both), so the ring passes around them. Along
 // the depth axis the line fades out toward the back and thickens toward the front. Satellites are positioned
 // by useSatellites, using the same RING_DEPTH axis.
-export default function OrbitLayer({ ring, part, transform, dots, tracks }: OrbitLayerProps) {
+export default function OrbitLayer({ ring, part, transform, dots, tracks, label }: OrbitLayerProps) {
   const uid = `orbit-${ring}-${part}-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const { middle, attrs } = depthAxis(ring);
+  const labelTracks = label ? orbitLabelTracks() : null;
 
   return (
     <motion.svg
@@ -57,6 +61,12 @@ export default function OrbitLayer({ ring, part, transform, dots, tracks }: Orbi
       fill="none"
     >
       <defs>
+        {labelTracks && (
+          <>
+            <path id={`${uid}-label-fwd`} d={labelTracks.forward.d} />
+            <path id={`${uid}-label-rev`} d={labelTracks.reverse.d} />
+          </>
+        )}
         <clipPath id={`${uid}-half`}>
           <polygon points={halfPlane(ring, part)} />
         </clipPath>
@@ -94,6 +104,9 @@ export default function OrbitLayer({ ring, part, transform, dots, tracks }: Orbi
           )}
           {part === "front" && (
             <path d={RING_TRACKS[ring]} stroke={`url(#${uid}-thick)`} strokeWidth={RING_NEAR_WIDTH} />
+          )}
+          {label && labelTracks && (
+            <OrbitLabel part={part} uid={uid} parts={label.parts} fontSize={label.fontSize} els={label.els} />
           )}
         </g>
       </g>

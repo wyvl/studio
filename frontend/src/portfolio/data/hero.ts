@@ -131,6 +131,27 @@ export const SATELLITES: readonly { ring: RingId; x: number; y: number }[] = [
   { ring: "b", x: 99.1, y: 434.1 },    // 497:2346, the stray dot from BG GRADIENT, moved onto ring B
 ];
 
+// Orbit name label (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §1): rides ring B just behind
+// `satellite`, a few px off the line, reading upright on both arcs (it flips at the tips). Ring-SVG px. Tune.
+export const ORBIT_LABEL = {
+  ring: "b",
+  satellite: 5,                 // index into SATELLITES; must be on `ring`
+  name: "Vivian Lee",
+  title: { developer: "Product Engineer", designer: "Product Designer" },   // per PortfolioVariant (owner, 2026-12-02)
+  place: "Brisbane/Remote",
+  fontSize: 14,
+  phone: { fontSize: 28 },      // ≤ STAGE_FIT.phoneMax: the name only, ≈ 9–10 CSS px on a phone (owner, 2026-12-02)
+  weight: [600, 400, 400],      // per part
+  partOpacity: [1, 0.72, 0.72], // per part, × the layer opacity
+  partSpaces: 3,                // non-breaking spaces between parts (SVG collapses ordinary repeated spaces)
+  letterSpacing: "0.04em",
+  dotGap: 10,                   // px of track between the dot's edge and the text
+  offsetPx: 9,                  // baseline distance from the line, on the glyphs' side
+  frontOpacity: 0.92,
+  backOpacity: SATELLITE_BACK_OPACITY,   // dimmed behind, like the dots
+  flip: { hideBelow: 0.04, showAbove: 0.22 },   // |depth| of the label's middle: hidden below, fully shown above
+} as const;
+
 // ---------- Light spirit ----------
 
 // SPIRIT_BOX px. Heights differ on purpose (Rectangle 64 / 65); every scaleY multiplies these.
@@ -149,8 +170,8 @@ export const GAZE_REACH = 400;   // px from the spirit where the eyes reach the 
 export const GAZE_SPRING = { stiffness: 200, damping: 22 } as const;
 
 // Expressions (Figma "game 1 and character emotion", owner-confirmed 2026-12-01): per-eye { sx, sy } multipliers on
-// EYES and a body squash. looking: the eye on the gaze side ("lead") grows, the other ("trail") shrinks a little;
-// asleep: flat dashes, the body wider and shorter (anchored at its bottom); held: two big, equal, round eyes
+// EYES and a body squash. The eyes keep their sizes while they follow the pointer (owner, 2026-12-02: only the glance
+// reaction makes one eye bigger than the other; the old `looking` lead / trail eyes are removed); asleep: flat dashes, the body wider and shorter (anchored at its bottom); held: two big, equal, round eyes
 // (≈ 61 × 66 SPIRIT_BOX px from EYES' 25 × 48 / 25 × 43); happy: the squint after dock engagement. The old `alert`
 // and `idle` moods are removed. Exact sizes: tune visually.
 type EyeScale = { sx: number; sy: number; dx?: number };   // dx: SPIRIT_BOX px the eye shifts sideways
@@ -162,11 +183,11 @@ export const EXPRESSIONS = {
   asleep: { l: { sx: 1.35, sy: 0.1 }, r: { sx: 1.35, sy: 0.1 }, body: { sx: 1.12, sy: 0.86 } },
   held: { l: { sx: 2.8, sy: 1.375, dx: -94 }, r: { sx: 2.8, sy: 1.535, dx: -28 }, body: { sx: 1.04, sy: 1.04 } },
 } as const satisfies Record<string, { l: EyeScale; r: EyeScale; body: EyeScale }>;
-export const LOOKING = { lead: { sx: 1.12, sy: 1.2 }, trail: { sx: 0.94, sy: 0.88 } } as const;
+// The room kept around each eye when working out how far the gaze may travel (spiritGaze.maxTravel): the size of the
+// removed `looking` lead eye, so the gaze reaches exactly as far as before.
+export const GAZE_EYE_ROOM = { sx: 1.12, sy: 1.2 } as const;
 export const EXPRESSION_TIMING = {
   happyMs: 600,
-  lookingHoldMs: 600,     // the eyes return to neutral this long after the pointer stops
-  lookingDeadZone: 0.15,  // |gaze direction x| below this: no lead eye
   releaseHappyMs: 400,    // the squint after a drop
 } as const;
 // After idleMs with no activity, roll `chance` every idleMs to fall asleep; asleep, breathe (± amp of the height).
@@ -174,6 +195,170 @@ export const EXPRESSION_TIMING = {
 export const SLEEP = { idleMs: 3000, maxMs: 2000, chance: 0.4, enterSec: 0.6, wakeSec: 0.25, breathe: { amp: 0.02, periodSec: 3.2 } } as const;
 export const ASLEEP_GAZE_DY = 0.15;   // asleep, the eyes sit this share of ORB.ry low
 export const MOOD_SPRING = { stiffness: 300, damping: 24 } as const;
+
+// Tap reactions on the companion (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §2c; owner,
+// 2026-12-02: the cycle in REACTION_ORDER). Every frame moves the orb and the eyes together. Keyframes at `at` (0 … 1 of `sec`), eased easeInOut between frames. Eye and body
+// sx / sy are multipliers (default 1); body x / y are SPIRIT_BOX px and rotate degrees (default 0); gaze is in units of
+// the eyes' maximum travel ((0, 0) centred, |g| ≤ 1). A channel a frame omits is neutral there, except that a reaction
+// may end a whole number of turns round (spin): the hook snaps rotate back to 0 afterwards. Tune.
+export type ReactionId = "glance" | "hop" | "wink" | "spin" | "giggle" | "shy" | "jelly" | "stretch" | "puff" | "dash";
+export type BodyPose = { x?: number; y?: number; rotate?: number; sx?: number; sy?: number };
+export type ReactionFrame = { at: number; gaze?: readonly [number, number]; l?: EyeScale; r?: EyeScale; body?: BodyPose };
+
+const BIG = { sx: 1.25, sy: 1.3 };     // glance: the eye on the side it looks toward
+const SMALL = { sx: 0.9, sy: 0.85 };   // glance: the other eye
+const UP_EYES = { sx: 1.05, sy: 1.15 };
+const DOWN_EYES = { sx: 1, sy: 0.85 };
+const lookLeft = { gaze: [-0.8, 0], l: BIG, r: SMALL } as const;
+const lookRight = { gaze: [0.8, 0], l: SMALL, r: BIG } as const;
+const OPEN = { sx: 1.1, sy: 1.1 };         // wink: the open eye
+const SHUT = { sx: 1.1, sy: 0.12 };        // wink: the closed eye
+const GIGGLE_UP = { sx: 1.1, sy: 0.4 };    // giggle: happy squint, on the bounce up
+const GIGGLE_DOWN = { sx: 1.1, sy: 0.35 };
+const SLIT = { sx: 1.05, sy: 0.2 };        // stretch: eyes almost shut
+const SHY_EYES = { sx: 0.85, sy: 0.8 };
+const shyAway = { gaze: [0.7, 0.6], l: SHY_EYES, r: SHY_EYES, body: { x: 8, y: 4, rotate: 10, sx: 0.94, sy: 0.94 } } as const;
+
+export const REACTIONS: Record<ReactionId, { sec: number; frames: readonly ReactionFrame[] }> = {
+  // look left (left eye big), then right (right eye big), swaying with a small hop on each side
+  glance: {
+    sec: 1.4,
+    frames: [
+      { at: 0 },
+      { at: 0.12, ...lookLeft, body: { x: -8, y: -10 } },
+      { at: 0.24, ...lookLeft, body: { x: -16, rotate: -6 } },
+      { at: 0.45, ...lookLeft, body: { x: -16, rotate: -6 } },
+      { at: 0.57, body: { y: -10 } },
+      { at: 0.69, ...lookRight, body: { x: 16, rotate: 6 } },
+      { at: 0.88, ...lookRight, body: { x: 16, rotate: 6 } },
+      { at: 1 },
+    ],
+  },
+  // two bounces with squash and stretch; the eyes look up on the way up and down on landing
+  hop: {
+    sec: 1.3,
+    frames: [
+      { at: 0 },
+      { at: 0.1, gaze: [0, 0.3], body: { sx: 1.06, sy: 0.9 } },
+      { at: 0.28, gaze: [0, -0.9], l: UP_EYES, r: UP_EYES, body: { y: -28, sx: 0.95, sy: 1.08 } },
+      { at: 0.42, gaze: [0, 0.8], l: DOWN_EYES, r: DOWN_EYES, body: { sx: 1.08, sy: 0.88 } },
+      { at: 0.6, gaze: [0, -0.9], l: UP_EYES, r: UP_EYES, body: { y: -20, sx: 0.96, sy: 1.06 } },
+      { at: 0.74, gaze: [0, 0.7], l: DOWN_EYES, r: DOWN_EYES, body: { sx: 1.06, sy: 0.9 } },
+      { at: 1 },
+    ],
+  },
+  // closes the right eye and leans into it; the gaze slides that way and the open eye grows a little
+  wink: {
+    sec: 1.1,
+    frames: [
+      { at: 0 },
+      { at: 0.2, gaze: [0.5, -0.2], l: OPEN, r: SHUT, body: { x: 6, rotate: 8, sy: 0.96 } },
+      { at: 0.6, gaze: [0.5, -0.2], l: OPEN, r: SHUT, body: { x: 6, rotate: 8, sy: 0.96 } },
+      { at: 0.75, gaze: [0.2, 0], body: { x: 2, y: -4, rotate: 2 } },
+      { at: 1 },
+    ],
+  },
+  // quick little bounces, rocking side to side; the squinting eyes bob in time
+  giggle: {
+    sec: 1.2,
+    frames: [
+      { at: 0 },
+      { at: 0.1, gaze: [0, -0.3], l: GIGGLE_UP, r: GIGGLE_UP, body: { y: -4, sx: 1.04, sy: 0.96 } },
+      { at: 0.2, gaze: [0, 0.1], l: GIGGLE_DOWN, r: GIGGLE_DOWN, body: { rotate: -4 } },
+      { at: 0.3, gaze: [0, -0.3], l: GIGGLE_UP, r: GIGGLE_UP, body: { y: -4, rotate: 4 } },
+      { at: 0.4, gaze: [0, 0.1], l: GIGGLE_DOWN, r: GIGGLE_DOWN, body: { rotate: -4 } },
+      { at: 0.5, gaze: [0, -0.3], l: GIGGLE_UP, r: GIGGLE_UP, body: { y: -4, rotate: 4 } },
+      { at: 0.6, gaze: [0, 0.1], l: GIGGLE_DOWN, r: GIGGLE_DOWN, body: { rotate: -3 } },
+      { at: 0.7, gaze: [0, -0.3], l: GIGGLE_UP, r: GIGGLE_UP, body: { y: -3, rotate: 2 } },
+      { at: 1 },
+    ],
+  },
+  // crouches, leaps into a full turn with the eyes looking up and widening at the top, squashes on landing
+  spin: {
+    sec: 1.3,
+    frames: [
+      { at: 0 },
+      { at: 0.15, gaze: [0, 0.5], l: { sx: 1, sy: 0.8 }, r: { sx: 1, sy: 0.8 }, body: { sx: 1.1, sy: 0.86 } },
+      { at: 0.3, gaze: [0, -0.8], l: { sx: 1.1, sy: 1.2 }, r: { sx: 1.1, sy: 1.2 }, body: { y: -24, rotate: 120 } },
+      { at: 0.55, gaze: [0, -0.4], l: { sx: 1.2, sy: 1.25 }, r: { sx: 1.2, sy: 1.25 }, body: { y: -26, rotate: 360 } },
+      { at: 0.75, gaze: [0, 0.6], l: DOWN_EYES, r: DOWN_EYES, body: { sx: 1.08, sy: 0.9, rotate: 360 } },
+      { at: 1, body: { rotate: 360 } },
+    ],
+  },
+  // shrinks and turns away, eyes down and small; peeks back once, then hides again
+  shy: {
+    sec: 1.4,
+    frames: [
+      { at: 0 },
+      { at: 0.2, ...shyAway },
+      { at: 0.5, ...shyAway },
+      { at: 0.62, gaze: [-0.3, 0], l: { sx: 1, sy: 1.05 }, r: { sx: 1, sy: 1.05 }, body: { x: 6, rotate: 6 } },
+      { at: 0.78, ...shyAway },
+      { at: 1 },
+    ],
+  },
+  // wobbles like jelly in place (wide-short ↔ tall-thin, dying away); the eyes jiggle one beat behind the body
+  jelly: {
+    sec: 1.2,
+    frames: [
+      { at: 0 },
+      { at: 0.12, gaze: [0, 0.2], body: { sx: 1.15, sy: 0.86 } },
+      { at: 0.27, gaze: [0, -0.2], l: { sx: 1.12, sy: 0.85 }, r: { sx: 1.12, sy: 0.85 }, body: { sx: 0.9, sy: 1.12 } },
+      { at: 0.42, gaze: [0, 0.15], l: { sx: 0.9, sy: 1.12 }, r: { sx: 0.9, sy: 1.12 }, body: { sx: 1.1, sy: 0.9 } },
+      { at: 0.57, gaze: [0, -0.1], l: { sx: 1.08, sy: 0.9 }, r: { sx: 1.08, sy: 0.9 }, body: { sx: 0.94, sy: 1.07 } },
+      { at: 0.72, l: { sx: 0.95, sy: 1.06 }, r: { sx: 0.95, sy: 1.06 }, body: { sx: 1.04, sy: 0.96 } },
+      { at: 0.86, l: { sx: 1.03, sy: 0.97 }, r: { sx: 1.03, sy: 0.97 }, body: { sx: 0.98, sy: 1.02 } },
+      { at: 1 },
+    ],
+  },
+  // a slow, tall stretch with a little tilt while the eyes close to slits and look up; relaxes, then blinks awake
+  stretch: {
+    sec: 1.8,
+    frames: [
+      { at: 0 },
+      { at: 0.1, gaze: [0, 0.2], l: { sx: 1, sy: 0.85 }, r: { sx: 1, sy: 0.85 }, body: { sx: 1.04, sy: 0.95 } },
+      { at: 0.4, gaze: [0, -0.5], l: SLIT, r: SLIT, body: { y: -6, rotate: -5, sx: 0.9, sy: 1.2 } },
+      { at: 0.6, gaze: [0, -0.5], l: SLIT, r: SLIT, body: { y: -6, rotate: -6, sx: 0.9, sy: 1.2 } },
+      { at: 0.78, gaze: [0, 0.2], l: { sx: 1, sy: 0.3 }, r: { sx: 1, sy: 0.3 }, body: { sx: 1.06, sy: 0.92 } },
+      { at: 0.88, body: { sx: 1.02, sy: 0.98 } },
+      { at: 0.92, l: { sx: 1, sy: 0.1 }, r: { sx: 1, sy: 0.1 } },   // blink
+      { at: 0.96 },
+      { at: 1 },
+    ],
+  },
+  // breathes in and puffs up round with bulging eyes, holds, then pops back small with the eyes squeezed shut
+  puff: {
+    sec: 1.3,
+    frames: [
+      { at: 0 },
+      { at: 0.1, gaze: [0, 0.3], l: { sx: 1, sy: 0.8 }, r: { sx: 1, sy: 0.8 }, body: { sx: 0.96, sy: 0.96 } },
+      { at: 0.4, gaze: [0, -0.2], l: BIG, r: BIG, body: { sx: 1.15, sy: 1.15 } },
+      { at: 0.6, gaze: [0, -0.2], l: BIG, r: BIG, body: { rotate: 2, sx: 1.17, sy: 1.17 } },
+      { at: 0.68, gaze: [0, 0.2], l: { sx: 1.1, sy: 0.12 }, r: { sx: 1.1, sy: 0.12 }, body: { sx: 0.9, sy: 0.9 } },
+      { at: 0.8, body: { y: -6, sx: 1.04, sy: 0.97 } },
+      { at: 0.9, body: { sx: 0.98, sy: 1.01 } },
+      { at: 1 },
+    ],
+  },
+  // winds up, zooms off to the left with the eyes leading, brakes, looks back, zips home and wobbles to a stop
+  dash: {
+    sec: 1.5,
+    frames: [
+      { at: 0 },
+      { at: 0.1, gaze: [-0.8, 0], l: { sx: 1.05, sy: 1.05 }, r: { sx: 1.05, sy: 1.05 }, body: { x: 6, rotate: 4, sx: 0.94, sy: 1.04 } },
+      { at: 0.3, gaze: [-0.8, 0], body: { x: -110, rotate: -8, sx: 1.12, sy: 0.92 } },
+      { at: 0.4, gaze: [-0.4, 0], body: { x: -118, rotate: 6, sx: 0.96, sy: 1.04 } },
+      { at: 0.55, gaze: [0.7, -0.1], l: { sx: 1.1, sy: 1.1 }, r: { sx: 1.1, sy: 1.1 }, body: { x: -110 } },
+      { at: 0.75, gaze: [0.6, 0], body: { x: 10, rotate: 6, sx: 1.1, sy: 0.93 } },
+      { at: 0.85, body: { x: -4, rotate: -4 } },
+      { at: 0.93, body: { x: 2, rotate: 2 } },
+      { at: 1 },
+    ],
+  },
+};
+// Taps cycle through this, from the start (owner, 2026-12-02).
+export const REACTION_ORDER: readonly ReactionId[] = ["glance", "hop", "wink", "spin", "giggle", "shy", "jelly", "stretch", "puff", "dash"];   // taps cycle through this, from the start
+export const TAP = { cancelSec: 0.15 } as const;   // a grab mid-reaction eases the reaction out over this
 
 export const BLINK = { minMs: 3500, maxMs: 6000, closed: 0.08, durationMs: 140, doubleChance: 0.2, doubleGapMs: 180 } as const;
 

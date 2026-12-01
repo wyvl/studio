@@ -35,7 +35,13 @@ export const REST_BAND = { edge: 0.1 } as const;
 // Drag (owner, 2026-12-01): hold the companion and drop it anywhere; above phone width a drop inside the edge band
 // glides into the band (settleSec). It stays fixed to the viewport (even while scrolling) and glides home (returnSec)
 // restMs after the release. gutter: screen px kept from the viewport edges while dragging.
-export const COMPANION_DRAG = { restMs: 10_000, settleSec: 0.35, returnSec: 0.6, gutter: 16, holdMs: 180, slopPx: 20 } as const;
+// A press grabs once it moves further than slopPx (per pointer type) or after holdMs; a release before either is a tap
+// (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §2a). Tune.
+export const COMPANION_DRAG = {
+  restMs: 10_000, settleSec: 0.35, returnSec: 0.6, gutter: 16,
+  holdMs: 300,
+  slopPx: { mouse: 4, pen: 6, touch: 10 },
+} as const;
 
 // Relocation arc: a quadratic Bézier from the shrunk box's centre A to the guide box's centre B, control point
 // C = midpoint(A, B) + n · bulge · |AB|, with n = (dy, −dx) / |AB| for d = B − A (screen px, y down).

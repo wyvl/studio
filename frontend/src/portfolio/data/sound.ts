@@ -21,6 +21,7 @@ export const SOUNDS = {
   dockClick: ["/portfolio/sounds/dock-click.wav"],
   cardLand: ["/portfolio/sounds/fall-off.mp3"],   // the images falling out of the folder
   folderOpen: ["/portfolio/sounds/folder-open.wav"],   // the folder's flap tipping open (not on the close)
+  spiritTap: ["/portfolio/sounds/game-appear.wav"],   // a tap on the companion (its reaction); the same Kenney select_001 tick
 } as const;
 
 export type SoundId = keyof typeof SOUNDS;
@@ -48,6 +49,7 @@ export const SOUND = {
     gameCatch: { gain: 0.18, voices: 2, minIntervalMs: 0 },
     gameComplete: { gain: 0.2, voices: 1, minIntervalMs: 0 },
     gameAppear: { gain: 0.05, voices: 1, minIntervalMs: 150 },
+    spiritTap: { gain: 0.08, rate: [0.95, 1.1], voices: 2, minIntervalMs: 120 },   // tune by ear
   } satisfies Record<CueId, CueConfig>,
   catchRates: [1, 1.12, 1.26, 1.41, 1.5],   // game-catch per catch: whole-tone steps up
   cardLandRates: [1, 1.122, 1.26, 1.498, 1.682],   // card-land per card (FOLDER_CARDS order): a major-pentatonic run up

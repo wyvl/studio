@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import BeliefCards from "./BeliefCards";
@@ -21,6 +21,7 @@ import useLightSpiritMood from "../hooks/useLightSpiritMood";
 import usePortfolioSequence from "../hooks/usePortfolioSequence";
 import useScrollChoreography from "../hooks/useScrollChoreography";
 import useSoundUnlock from "../hooks/useSoundUnlock";
+import { playSound } from "../utils/sound";
 import { useYouCursorEnabled } from "../hooks/useYouCursor";
 import type { PortfolioVariant } from "../../shared/site/routes";
 
@@ -115,7 +116,12 @@ export default function RedesignTop({ variant, workId, theme, belief }: Redesign
   const glowRef = useRef<HTMLDivElement>(null);
   useClickFeedback(glowRef, reduced, youCursor);
   const motionValues = useScrollChoreography(refs, reduced, seq);
-  const drag = useCompanionDrag(spirit, reduced, motionValues.overlay.visibility);
+  // a tap on the companion plays its next reaction (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §2c)
+  const { tap } = spirit;
+  const onCompanionTap = useCallback(() => {
+    if (tap()) playSound("spiritTap");
+  }, [tap]);
+  const drag = useCompanionDrag(spirit, reduced, motionValues.overlay.visibility, onCompanionTap);
   usePageChrome();
   useSoundUnlock();
   useNightChrome(theme);
@@ -138,6 +144,7 @@ export default function RedesignTop({ variant, workId, theme, belief }: Redesign
         />
         <HeroStage
           id={HERO_ID}
+          variant={variant}
           theme={theme}
           spirit={spirit}
           sectionRef={refs.section}

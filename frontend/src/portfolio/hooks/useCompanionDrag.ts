@@ -17,13 +17,16 @@ const REDUCED_FADE_SEC = 0.15;
 // Hold the companion and drag it anywhere (owner, 2026-12-01). While held it shows its big round eyes. On release
 // (above phone width) a drop inside the 10% edge band glides into the band; it then rests fixed to the viewport, even
 // while the page scrolls, and glides home COMPANION_DRAG.restMs after the release. Grabbing it again restarts that.
-// Mouse / pen: pointer events, followed on the window while held. Touch: hold COMPANION_DRAG.holdMs to grab (moving further than slopPx
-// first is a scroll and goes to the page), then the drag doesn't scroll. `hidden` (the overlay hid: scrolled back into
-// the hero) cancels a rest at once. Reduced motion: the settle is instant and the return is a fade.
+// Every input (mouse, pen, touch) runs on Pointer Events with pointer capture; the hit area is `touch-action: none`, so
+// the browser never turns a press on the companion into a scroll (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §2a).
+// A press grabs once it moves further than COMPANION_DRAG.slopPx or after holdMs; a release before either is a tap
+// (onTap). `hidden` (the overlay hid: scrolled back into the hero) cancels a rest at once. Reduced motion: the settle is
+// instant and the return is a fade.
 export default function useCompanionDrag(
   spirit: LightSpiritMood,
   reduced: boolean,
   visibility: MotionValue<string>,
+  onTap?: () => void,
 ): CompanionDrag {
   const pinX = useMotionValue(0);
   const pinY = useMotionValue(0);
@@ -33,6 +36,10 @@ export default function useCompanionDrag(
   const timers = useRef({ rest: 0 });
   const anims = useRef<AnimationPlaybackControls[]>([]);
   const { setHeld } = spirit;
+  const tapRef = useRef(onTap);
+  useEffect(() => {
+    tapRef.current = onTap;
+  }, [onTap]);
 
   const stopAll = useCallback(() => {
     anims.current.forEach((a) => a.stop());
@@ -83,8 +90,7 @@ export default function useCompanionDrag(
     let offset = { x: 0, y: 0 };
     let size = { w: 0, h: 0 };
     let holdTimer = 0;
-    let touchId: number | null = null;
-    let touchStart = { x: 0, y: 0 };
+    let press: { id: number; x: number; y: number; slop: number } | null = null;
 
     const vw = () => document.documentElement.clientWidth;
     const vh = () => window.innerHeight;
@@ -128,69 +134,61 @@ export default function useCompanionDrag(
       }
       timers.current.rest = window.setTimeout(goHome, COMPANION_DRAG.restMs);
     };
+    const reset = () => {
+      window.clearTimeout(holdTimer);
+      press = null;
+    };
 
-    // mouse / pen
     const onPointerDown = (e: PointerEvent) => {
-      if (e.pointerType === "touch" || e.button !== 0) return;
-      e.preventDefault();
-      grab(e.clientX, e.clientY);
-      // follow the pointer anywhere on the page while held, even when it outruns the spirit
-      window.addEventListener("pointermove", onPointerMove);
-      window.addEventListener("pointerup", onPointerUp);
-      window.addEventListener("pointercancel", onPointerUp);
+      if (press || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (e.pointerType === "mouse") e.preventDefault();   // no text selection while dragging
+      const slops = COMPANION_DRAG.slopPx;
+      const slop = e.pointerType === "touch" ? slops.touch : e.pointerType === "pen" ? slops.pen : slops.mouse;
+      press = { id: e.pointerId, x: e.clientX, y: e.clientY, slop };
+      try {
+        node.setPointerCapture(e.pointerId);   // moves keep arriving even when the pointer outruns the spirit
+      } catch {
+        // a pointer that is already gone can't be captured; its up / cancel still arrives
+      }
+      const start = press;
+      holdTimer = window.setTimeout(() => {
+        if (press === start && !grabbed) grab(start.x, start.y);
+      }, COMPANION_DRAG.holdMs);
     };
     const onPointerMove = (e: PointerEvent) => {
-      if (grabbed && e.pointerType !== "touch") move(e.clientX, e.clientY);
+      if (!press || e.pointerId !== press.id) return;
+      if (!grabbed) {
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) <= press.slop) return;
+        window.clearTimeout(holdTimer);
+        grab(press.x, press.y);
+      }
+      move(e.clientX, e.clientY);
     };
     const onPointerUp = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-      release();
+      if (!press || e.pointerId !== press.id) return;
+      const wasGrabbed = grabbed;
+      reset();
+      if (wasGrabbed) release();
+      else tapRef.current?.();
     };
-
-    // touch: hold to grab
-    const onTouchStart = (e: TouchEvent) => {
-      if (touchId !== null) return;
-      const t = e.changedTouches[0];
-      touchId = t.identifier;
-      touchStart = { x: t.clientX, y: t.clientY };
-      holdTimer = window.setTimeout(() => grab(touchStart.x, touchStart.y), COMPANION_DRAG.holdMs);
-    };
-    const find = (e: TouchEvent) => Array.from(e.changedTouches).find((c) => c.identifier === touchId);
-    const onTouchMove = (e: TouchEvent) => {
-      const t = find(e);
-      if (!t) return;
-      if (grabbed) {
-        e.preventDefault();   // the drag doesn't scroll the page
-        move(t.clientX, t.clientY);
-      } else if (Math.hypot(t.clientX - touchStart.x, t.clientY - touchStart.y) > COMPANION_DRAG.slopPx) {
-        window.clearTimeout(holdTimer);   // a scroll: leave it to the page
-      }
-    };
-    const onTouchEnd = (e: TouchEvent) => {
-      if (!find(e)) return;
-      window.clearTimeout(holdTimer);
-      touchId = null;
+    const onPointerCancel = (e: PointerEvent) => {
+      if (!press || e.pointerId !== press.id) return;
+      reset();
       release();
     };
 
     node.addEventListener("pointerdown", onPointerDown);
-    node.addEventListener("touchstart", onTouchStart, { passive: true });
-    node.addEventListener("touchmove", onTouchMove, { passive: false });
-    node.addEventListener("touchend", onTouchEnd);
-    node.addEventListener("touchcancel", onTouchEnd);
+    node.addEventListener("pointermove", onPointerMove);
+    node.addEventListener("pointerup", onPointerUp);
+    node.addEventListener("pointercancel", onPointerCancel);
+    node.addEventListener("lostpointercapture", onPointerCancel);
     return () => {
       window.clearTimeout(holdTimer);
       node.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-      node.removeEventListener("touchstart", onTouchStart);
-      node.removeEventListener("touchmove", onTouchMove);
-      node.removeEventListener("touchend", onTouchEnd);
-      node.removeEventListener("touchcancel", onTouchEnd);
+      node.removeEventListener("pointermove", onPointerMove);
+      node.removeEventListener("pointerup", onPointerUp);
+      node.removeEventListener("pointercancel", onPointerCancel);
+      node.removeEventListener("lostpointercapture", onPointerCancel);
     };
     // el is set by `bind` during commit, before this effect runs
   }, [reduced, setHeld, goHome, stopAll, pinX, pinY, blend, fade]);

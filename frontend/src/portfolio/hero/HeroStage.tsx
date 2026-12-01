@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { motion, useInView, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 import AuraLayer from "./AuraLayer";
 import LightSpirit from "./LightSpirit";
@@ -8,15 +8,19 @@ import type { HeroTheme } from "../hooks/useHeroTheme";
 import type { LightSpiritMood } from "../hooks/useLightSpiritMood";
 import type { SpiritScroll } from "../hooks/useScrollChoreography";
 import useParallaxSound from "../hooks/useParallaxSound";
+import usePhone from "../hooks/usePhone";
 import useSatellites from "../hooks/useSatellites";
 import useStagePointer from "../hooks/useStagePointer";
+import { emptyLabelEls, orbitLabelParts, type LabelEls } from "../utils/orbitLabel";
+import type { PortfolioVariant } from "../../shared/site/routes";
 import {
-  HERO_MIN_H, LAYER_DELTA, ORBIT_TILT, PERSPECTIVE, RING_PARALLAX, STAGE, STAGE_FIT, type RingId,
+  HERO_MIN_H, LAYER_DELTA, ORBIT_LABEL, ORBIT_TILT, PERSPECTIVE, RING_PARALLAX, STAGE, STAGE_FIT, type RingId,
 } from "../data/hero";
 import { RUNWAY_VH } from "../data/scroll";
 
 type HeroStageProps = {
   id: string;
+  variant: PortfolioVariant;                      // picks the orbit label's title
   theme: HeroTheme;
   spirit: LightSpiritMood;
   sectionRef: RefObject<HTMLElement | null>;      // the runway (scroll progress)
@@ -57,16 +61,27 @@ function useRingTransform(ring: RingId, nx: MotionValue<number>, ny: MotionValue
 // The section is a runway: its sticky inner box holds the hero still while the dock and the spirit move
 // (useScrollChoreography). No overflow-hidden on the section, or the box wouldn't stick.
 export default function HeroStage({
-  id, theme, spirit, sectionRef, pinnedRef, stageRef, scaleHost, spiritScroll, hintOpacity,
+  id, variant, theme, spirit, sectionRef, pinnedRef, stageRef, scaleHost, spiritScroll, hintOpacity,
 }: HeroStageProps) {
   const tracks = useRef<Partial<Record<RingId, SVGPathElement | null>>>({});
   const backDots = useRef<(SVGCircleElement | null)[]>([]);
   const frontDots = useRef<(SVGCircleElement | null)[]>([]);
+  const labelEls = useRef<LabelEls>(emptyLabelEls());
+  const phone = usePhone();
+  // the orbit name label (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §1)
+  const label = useMemo(
+    () => ({
+      els: labelEls,
+      parts: orbitLabelParts(variant, phone),
+      fontSize: phone ? ORBIT_LABEL.phone.fontSize : ORBIT_LABEL.fontSize,
+    }),
+    [variant, phone],
+  );
   const reduced = useReducedMotion() ?? false;
   const inView = useInView(sectionRef);
   const { nx, ny, hover: parallax } = useStagePointer(pinnedRef);
 
-  useSatellites(tracks, backDots, frontDots, inView, reduced);
+  useSatellites(tracks, backDots, frontDots, inView, reduced, { els: labelEls, key: `${variant}:${phone}` });
   useParallaxSound(nx, ny, inView);
 
   // Fit the stage: 55% of the window above phone width, else to the pinned hero (the viewport, or its min height);
@@ -110,6 +125,8 @@ export default function HeroStage({
       }`}
       style={{ height: RUNWAY_HEIGHT }}
     >
+      {/* the orbit label is drawn aria-hidden; this is its text for screen readers (always the full line) */}
+      <p className="sr-only">{`${ORBIT_LABEL.name}, ${ORBIT_LABEL.title[variant]}, Brisbane / Remote`}</p>
       <div ref={pinnedRef} className={`sticky top-0 h-dvh ${HERO_MIN_H}`}>
         {/* gradients can't transition, so the two backgrounds crossfade */}
         <div
@@ -130,11 +147,11 @@ export default function HeroStage({
           <AuraLayer nx={nx} ny={ny} />
           <Lockup kind="echo" nx={nx} ny={ny} />
           <OrbitLayer ring="a" part="back" transform={ringA} dots={backDots} tracks={tracks} />
-          <OrbitLayer ring="b" part="back" transform={ringB} dots={backDots} tracks={tracks} />
+          <OrbitLayer ring="b" part="back" transform={ringB} dots={backDots} tracks={tracks} label={label} />
           <LightSpirit nx={nx} ny={ny} spirit={spirit} scroll={spiritScroll} />
           <Lockup kind="sharp" nx={nx} ny={ny} />
           <OrbitLayer ring="a" part="front" transform={ringA} dots={frontDots} />
-          <OrbitLayer ring="b" part="front" transform={ringB} dots={frontDots} />
+          <OrbitLayer ring="b" part="front" transform={ringB} dots={frontDots} label={label} />
         </div>
         {/* touch only: hover parallax needs no hint, and reduced motion has no parallax to find; it fades out
             before the descending dock reaches it */}
