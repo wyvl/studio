@@ -6,7 +6,8 @@ My portfolio and resume site, plus a wedding invitation and event app I designed
 
 
 
-https://github.com/user-attachments/assets/29ee658e-21c8-4e26-a52f-7e5b746005c7
+https://github.com/user-attachments/assets/67114608-b780-4ac1-a222-2d8762649b21
+
 
 
 
