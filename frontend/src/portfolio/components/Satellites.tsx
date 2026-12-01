@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { playSound } from "../utils/sound";
 import Screenshot from "./Screenshot";
-import { satellitePlacement } from "./satelliteGeometry";
-import { cx } from "../../shared/site/components/cx";
+import { satellitePlacement } from "../utils/satelliteGeometry";
+import { cx } from "../../shared/site/utils/cx";
 import useSatelliteMotion from "../hooks/useSatelliteMotion";
 import type { Satellite } from "../data/projects";
 

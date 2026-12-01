@@ -95,6 +95,27 @@ for (const file of walk(SRC)) {
   }
 }
 
+// ---- component folders hold components -------------------------------------
+// components/ (products and shells) and the section folders (hero/, tabs/) hold React components (.tsx) only.
+// A component family's subfolder may also have an index.ts barrel and a types.ts. Helpers go to utils/, tables to data/.
+const COMPONENT_DIRS = ['components', ...Object.values(EXTRA_DIRS).flat()]
+const COMPONENT_DIR_RE = new RegExp(`(^|/)(${COMPONENT_DIRS.join('|')})/`)
+for (const file of walk(SRC)) {
+  const rel = srcRel(file)
+  if (!COMPONENT_DIR_RE.test(rel) || !/\.(tsx?|jsx?)$/.test(rel) || rel.endsWith('.tsx')) continue
+  const inFamily = /\/components\/[^/]+\/(index|types)\.ts$/.test(rel)
+  if (!inFamily) fail(`src/${rel}: component folders hold .tsx components only; move helpers to utils/ and tables to data/`)
+}
+
+// ---- hooks/ hold hooks ------------------------------------------------------
+for (const file of walk(SRC)) {
+  const rel = srcRel(file)
+  if (!/(^|\/)hooks\/[^/]+\.tsx$/.test(rel)) continue
+  if (!/Provider\.tsx$/.test(rel) && !/<[A-Za-z]/.test(fs.readFileSync(file, 'utf8'))) {
+    fail(`src/${rel}: a hook without JSX should be .ts`)
+  }
+}
+
 // ---- import boundaries -----------------------------------------------------
 for (const file of walk(SRC).filter((f) => CODE.test(f))) {
   const rel = srcRel(file)

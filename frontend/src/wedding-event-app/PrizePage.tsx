@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import useCurrentUser from "./hooks/useCurrentUser";
 import usePrizes from "./hooks/usePrizes";
-import PrizeSection from "./components/PrizeSection";
+import PrizeSection from "./components/prizes/PrizeSection";
 import LoadingState from "../shared/wedding/components/LoadingState";
 
 interface PrizePageProps {

@@ -1,5 +1,5 @@
 import Button from "../../shared/site/components/Button";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import useScrollPast from "../hooks/useScrollPast";
 
 // Floating Print button (screen only): bottom-right on small screens, just right of the sheet on wide ones.

@@ -1,4 +1,4 @@
-import { GuestType } from "../components/RSVPForm";
+import type { GuestType } from "../components/Questions";
 
 interface Guest {
   name: string;
@@ -17,7 +17,7 @@ export interface GuestPayload {
 
 export const fetchInvitationByInvite = async (inviteCode: string): Promise<GuestPayload | null> => {
   const params = new URLSearchParams({ invite: inviteCode });
-  const response = await fetch(`https://us-central1-demo.cloudfunctions.net/invitations?${params.toString()}`, {
+  const response = await fetch(`${import.meta.env.VITE_INVITATIONS_URL}?${params.toString()}`, {
     method: "GET"
   });
 

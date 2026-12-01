@@ -3,7 +3,7 @@ import PillList from "../../shared/site/components/Pill";
 import Screenshot from "./Screenshot";
 import Satellites from "./Satellites";
 import Text from "../../shared/site/components/Text";
-import type { CSSVars } from "../../shared/site/components/reveal";
+import type { CSSVars } from "../../shared/site/utils/reveal";
 import type { Project } from "../data/projects";
 
 // Desktop: everything is absolutely placed at its Figma coordinates (inline left/top/width).

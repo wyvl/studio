@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { motion, useMotionValueEvent, useTransform } from "motion/react";
 import FolderCard from "./FolderCard";
-import { goToCaseStudy } from "./goToCaseStudy";
+import { goToCaseStudy } from "../utils/goToCaseStudy";
 import { cardBox } from "../utils/choreographyMath";
 import type { BeliefSlots, PortfolioSequence } from "../hooks/usePortfolioSequence";
 import { FOLDER_CARDS, type FolderCard as FolderCardData } from "../data/folder";

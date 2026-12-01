@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { cx } from "./cx";
-import type { Reveal } from "./reveal";
+import { cx } from "../utils/cx";
+import type { Reveal } from "../utils/reveal";
 import type { SiteImageSrc } from "./Image";
 
 export type BlobTone = "hero" | "teal";

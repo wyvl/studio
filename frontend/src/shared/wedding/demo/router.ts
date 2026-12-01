@@ -17,8 +17,8 @@ import { stories } from './handlers/stories';
 import { users } from './handlers/users';
 import { delay, DemoHandler, DemoRequest, json, noContent } from './http';
 
-// The hardcoded production host in invitation.ts / rsvp.ts / RSVPTab.tsx is caught too.
-const FUNCTION_HOSTS = new Set([DEMO_API_HOST, 'us-central1-demo.cloudfunctions.net']);
+// Every function URL (VITE_*_URL in .env.dev / .env.prod) points at DEMO_API_HOST.
+const FUNCTION_HOSTS = new Set([DEMO_API_HOST]);
 const GOOGLE_PHOTOS_HOST = 'photoslibrary.googleapis.com';
 
 const FUNCTIONS: Record<string, DemoHandler> = {

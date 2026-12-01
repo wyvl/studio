@@ -1,7 +1,7 @@
 import { useId, type CSSProperties } from "react";
 import { motion, useTransform } from "motion/react";
 import FolderCard from "./FolderCard";
-import { goToCaseStudy } from "./goToCaseStudy";
+import { goToCaseStudy } from "../utils/goToCaseStudy";
 import { cardBox } from "../utils/choreographyMath";
 import type { PortfolioSequence } from "../hooks/usePortfolioSequence";
 import { CLOUD, FOLDER, FOLDER_CARDS, FOLDER_OPEN, type FolderCard as FolderCardData } from "../data/folder";

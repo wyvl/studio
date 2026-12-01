@@ -1,4 +1,4 @@
-import { cx } from "./cx";
+import { cx } from "../utils/cx";
 
 export type LineProps =
   | { orientation: "vertical"; variant: "timeline"; top: number; height: number; className?: string }  // .vline

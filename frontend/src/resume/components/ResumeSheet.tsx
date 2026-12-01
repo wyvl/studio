@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import GradientBlob from "../../shared/site/components/GradientBlob";
 import Line from "../../shared/site/components/Line";
 import Text from "../../shared/site/components/Text";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import type { ResumeSheetLayout, ResumeVariantConfig } from "../data/resume";
 import Entry from "./Entry";
 import ResumeHero from "./ResumeHero";

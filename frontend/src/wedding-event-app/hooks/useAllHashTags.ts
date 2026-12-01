@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchAllHashTags } from "../utils/hashTags";
-import { GalleryFilter } from "../components/GalleryFilterBar";
+import { GalleryFilter } from "../components/gallery/GalleryFilterBar";
 
 interface AllHashTags {
   hashTags: GalleryFilter[];

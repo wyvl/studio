@@ -1,8 +1,8 @@
 import Line from "../../shared/site/components/Line";
 import Text from "../../shared/site/components/Text";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import type { SectionHeading } from "../data/resume";
-import { LEFT, ROW } from "./layout";
+import { LEFT, ROW } from "../data/layout";
 
 type SectionHeadProps = { heading: SectionHeading; className: string };
 

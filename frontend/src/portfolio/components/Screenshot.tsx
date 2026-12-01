@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactElement } from "react";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import Image, { type SiteImageSrc } from "../../shared/site/components/Image";
-import { revealAttrs, type Reveal } from "../../shared/site/components/reveal";
+import { revealAttrs, type Reveal } from "../../shared/site/utils/reveal";
 import { BROWSER_ICONS, type BrowserIconName } from "../data/browserIcons";
 import { IPHONE_FRAME, WEB_FRAME } from "../data/frames";
 

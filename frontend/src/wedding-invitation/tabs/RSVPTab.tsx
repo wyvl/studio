@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import InviteCodeForm from "../components/InviteCodeForm";
-import RSVPForm, { RSVPFormPayload } from "../components/RSVPForm";
+import RSVPForm from "../components/RSVPForm";
+import type { RSVPFormPayload } from "../utils/rsvpForm";
 import { getInviteCode } from "../utils/inviteCode";
 import { fetchInvitationByInvite, GuestPayload } from "../utils/invitation";
+import { fetchRsvp, submitRsvp } from "../utils/rsvp";
 
 interface RSVPTabProps {
   rsvpRef: React.RefObject<HTMLDivElement | null>;
@@ -52,27 +54,7 @@ const RSVPTab: React.FC<RSVPTabProps> = ({ rsvpRef }) => {
       return false;
     }
 
-    try {
-      const response = await fetch("https://us-central1-demo.cloudfunctions.net/rsvp", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          invite: inviteCode,
-          data: payload
-        })
-      });
-
-      if (!response.ok) {
-        console.error(`Failed to submit RSVP. Status: ${response.status}`);
-        return false;
-      }
-      return true;
-    } catch (error) {
-      console.error("Error submitting RSVP:", error);
-      return false;
-    }
+    return submitRsvp(inviteCode, payload);
   };
 
   useEffect(() => {
@@ -87,13 +69,9 @@ const RSVPTab: React.FC<RSVPTabProps> = ({ rsvpRef }) => {
     setIsLoading(true);
     const fetchRsvpData = async () => {
       try {
-        const searchParams = new URLSearchParams({ invite: inviteCode });
-        const response = await fetch(
-          `https://us-central1-demo.cloudfunctions.net/rsvp?${searchParams.toString()}`,
-          { method: "GET" }
-        );
+        const result = await fetchRsvp(inviteCode);
 
-        if (response.status === 404) {
+        if (result.status === "not-found") {
           const guest = await fetchInvitationByInvite(inviteCode);
           if (guest) {
             setPrefillData(buildPrefillFromInvitation(guest));
@@ -105,17 +83,8 @@ const RSVPTab: React.FC<RSVPTabProps> = ({ rsvpRef }) => {
           return;
         }
 
-        if (response.status === 200) {
-          const body = (await response.json()) as { data?: RSVPFormPayload };
-          setPrefillData(body.data ?? DEFAULT_RSVP_STATE);
-          setInviteErrorMessage(null);
-          setIsLoading(false);
-          return;
-        }
-
-        console.error(`RSVP fetch failed with status: ${response.status}`);
-        setPrefillData(DEFAULT_RSVP_STATE);
-        setInviteErrorMessage("We couldn't load your RSVP right now. Please try again.");
+        setPrefillData(result.data ?? DEFAULT_RSVP_STATE);
+        setInviteErrorMessage(null);
         setIsLoading(false);
       } catch (error) {
         console.error("Error fetching RSVP details:", error);

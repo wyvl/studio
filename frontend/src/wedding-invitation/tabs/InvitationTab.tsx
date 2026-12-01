@@ -2,7 +2,7 @@ import {  motion, useAnimate, useInView } from "motion/react";
 import { useState, useEffect, useRef } from "react";
 
 import content from "../data/content.json";
-import HiHandWritting, { IAnimationHandler } from "../components/HiHandWritting";
+import HiHandwriting, { IAnimationHandler } from "../components/HiHandwriting";
 import { clearInviteCode } from "../utils/inviteCode";
 
 interface Invitation {
@@ -137,7 +137,7 @@ const InvitationTab: React.FC<InvitationTabProps> = ({invitation, orientation , 
             // transition={{ duration: 0.4, delay:0.3 }}
             // viewport={{ once: true, amount: 0.3 }}
             key="hi"
-          ><HiHandWritting ref={hiRef} /></motion.div>
+          ><HiHandwriting ref={hiRef} /></motion.div>
         )}
         <motion.div
           className="guestName text-blue-400 text-4xl sacramento-regular my-3 text-balance"

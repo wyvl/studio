@@ -1,6 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { motion, type MotionValue } from "motion/react";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import Text from "../../shared/site/components/Text";
 import { DESCRIPTION_FADE, INTRO_COPY, type IntroRun, type IntroRunStyle } from "../data/scroll";
 

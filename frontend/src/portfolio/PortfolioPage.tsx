@@ -2,11 +2,11 @@ import { lazy, Suspense, useRef, useState } from "react";
 import GradientBlob from "../shared/site/components/GradientBlob";
 import PageLoader from "./hero/PageLoader";
 import Text from "../shared/site/components/Text";
-import type { CSSVars } from "../shared/site/components/reveal";
+import type { CSSVars } from "../shared/site/utils/reveal";
 import ProjectSection from "./components/ProjectSection";
 import TopBar from "./components/TopBar";
 import useDesk from "./hooks/useDesk";
-import { cx } from "../shared/site/components/cx";
+import { cx } from "../shared/site/utils/cx";
 import useDocumentMeta from "../shared/site/hooks/useDocumentMeta";
 import useFitScale from "./hooks/useFitScale";
 import useHeroTheme from "./hooks/useHeroTheme";
@@ -20,7 +20,7 @@ type PortfolioPageProps = { variant: PortfolioVariant; redesign?: boolean };   /
 // Only /new loads the hero (and the motion library), so the other portfolio routes stay as they were.
 const RedesignTop = lazy(() => import("./hero/RedesignTop"));
 // the redesigned footer: the orbit game (docs/designs/2026-12-01-portfolio-folder-open-sound-character-orbit-game.md)
-const OrbitGame = lazy(() => import("./components/OrbitGame/OrbitGame"));
+const OrbitGame = lazy(() => import("./components/OrbitGame"));
 const GAME_RESERVE = 300;   // px held while the game's chunk loads
 
 const WORK_ID = "work";

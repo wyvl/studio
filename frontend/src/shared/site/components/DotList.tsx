@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { cx } from "./cx";
+import { cx } from "../utils/cx";
 
 // style: one-off per-item override (the source has exactly one, on the EONIQ entry).
 export type DotListItem = ReactNode | { content: ReactNode; style: CSSProperties };

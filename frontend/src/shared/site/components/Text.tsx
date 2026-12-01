@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { cx } from "./cx";
-import { revealAttrs, type Reveal } from "./reveal";
+import { cx } from "../utils/cx";
+import { revealAttrs, type Reveal } from "../utils/reveal";
 import { LinkTarget, type TextLinkProps } from "./SiteLink";
 
 export type PortfolioTextVariant =

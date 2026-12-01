@@ -1,6 +1,6 @@
 // Gates the loading screen — first-paint backgrounds (Cover + Invitation tabs).
 export const IMAGE_URLS = [
-  "/shared/wedding/paper-texture.png",
+  "/shared/wedding/paper-texture.jpg",
   "/shared/wedding/paper-texture2.jpg",
   "/wedding-invitation/sand.png",
   "/wedding-invitation/sea-bg.png",

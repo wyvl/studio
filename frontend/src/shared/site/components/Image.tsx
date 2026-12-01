@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { cx } from "./cx";
-import { revealAttrs, type Reveal } from "./reveal";
+import { cx } from "../utils/cx";
+import { revealAttrs, type Reveal } from "../utils/reveal";
 
 // Local portfolio/resume images only — never a Google Photos baseUrl (those go through mediaUrl()).
 export type SiteImageSrc = `/${"portfolio" | "resume"}/images/${string}.${"png" | "webp"}`;

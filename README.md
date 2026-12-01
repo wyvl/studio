@@ -1,6 +1,6 @@
 # studio
 
-My portfolio and resume site, plus a wedding invitation and event app I designed and built for my own wedding.
+My portfolio and resume site, plus a wedding invitation and event app I designed and built.
 
 **Live:** [wyvlvivian.web.app](https://wyvlvivian.web.app/)
 

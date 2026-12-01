@@ -1,6 +1,6 @@
 import Icon from "./Icon";
 import type { IconName } from "./icons";
-import { cx } from "./cx";
+import { cx } from "../utils/cx";
 import { LinkTarget, type TextLinkProps } from "./SiteLink";
 import Text from "./Text";
 

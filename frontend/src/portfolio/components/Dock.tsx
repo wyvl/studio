@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type Ref } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 import SiteLink from "../../shared/site/components/SiteLink";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import type { ActiveSection } from "../hooks/useActiveSection";
 import type { HeroTheme } from "../hooks/useHeroTheme";
 import { DOCK_HOVER, DOCK_ITEMS, DOCK_SPRING, DOCK_STRETCH, type DockItem, type DockItemId } from "../data/dock";

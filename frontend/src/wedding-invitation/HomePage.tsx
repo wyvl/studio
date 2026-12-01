@@ -145,14 +145,14 @@ END:VCALENDAR
         animate={{ opacity: !isLoading ? 1 : 0 }}
         transition={{ delay: 0.3, duration: 0.6, ease: "easeInOut" }}
         className={orientation =='landscape' ?'w-screen bg-fixed bg-cover bg-center relative': 'relative' }
-        style={orientation =='landscape' ? { backgroundImage: "url('/shared/wedding/paper-texture.png')" }: {}}
+        style={orientation =='landscape' ? { backgroundImage: "url('/shared/wedding/paper-texture.jpg')" }: {}}
       >
         {
           orientation =='portrait' &&
           <div className="fixed inset-0" >
             <img
               className="w-auto h-screen"
-              src='/shared/wedding/paper-texture.png'
+              src='/shared/wedding/paper-texture.jpg'
             />
           </div>
         }

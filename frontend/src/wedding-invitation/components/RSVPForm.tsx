@@ -1,26 +1,30 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GuestInput } from "./Questions";
 import { clearInviteCode } from "../utils/inviteCode";
+import {
+  buildRsvpPayload,
+  checkSlide,
+  createGuest,
+  EMPTY_ERRORS,
+  formatGuestNames,
+  getActivityDetails,
+  getVisibleSlides,
+  isNotInterested,
+  nextSelectedActivities,
+  SLIDE_ORDER,
+  toFormState,
+  type RSVPFormPayload,
+  type RSVPFormState,
+  type SlideId,
+  type ValidationErrorKey,
+  type ValidationErrors
+} from "../utils/rsvpForm";
+import { ACTIVITY_OPTIONS } from "../data/rsvpActivities";
+import useCardFlip from "../hooks/useCardFlip";
 import RSVPInitialState from "./RSVPInitialState";
 import RSVPViewState from "./RSVPViewState";
 import RSVPEditState from "./RSVPEditState";
-
-export type { GuestInput, GuestType } from "./Questions";
-
-export interface RSVPFormPayload {
-  isSubmitted: boolean;
-  attendanceStatus: boolean;
-  email: string;
-  phone: string;
-  notes: string;
-  hotelAddress: string;
-  flightArrival: string;
-  needsShuttle: boolean;
-  joinAfterWeddingActivities: boolean;
-  joinGroupDinner: boolean;
-  selectedActivities: string[];
-  guests: GuestInput[];
-}
+import RSVPInviteError from "./RSVPInviteError";
 
 interface RSVPFormProps {
   onSubmit: (payload: RSVPFormPayload) => Promise<boolean>;
@@ -28,242 +32,21 @@ interface RSVPFormProps {
   inviteErrorMessage?: string | null;
 }
 
-interface RSVPFormState {
-  attendanceStatus: boolean | null;
-  email: string;
-  phone: string;
-  notes: string;
-  hotelAddress: string;
-  flightArrival: string;
-  needsShuttle: boolean;
-  joinAfterWeddingActivities: boolean | null;
-  joinGroupDinner: boolean | null;
-  selectedActivities: string[];
-  guests: GuestInput[];
-}
-
 type FormMode = "initial" | "view" | "edit";
-
-type SlideId =
-  | "attendance"
-  | "contact"
-  | "guests"
-  | "travel"
-  | "afterWedding"
-  | "activities"
-  | "notes"
-  | "success";
-
-type ValidationErrorKey =
-  | "attendance"
-  | "email"
-  | "guestDetails"
-  | "afterWedding"
-  | "groupDinner"
-  | "selectedActivities";
-
 type SubmitMessage = { type: "success" | "error"; text: string } | null;
-type ErrorRefMap = Record<ValidationErrorKey, RefObject<HTMLParagraphElement | null>>;
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NOT_INTERESTED_ACTIVITY = "notInterested";
 const RSVP_DUE_DATE_LABEL = "the due date";
-const CARD_FLIP_DURATION_MS = 460;
-const CARD_FLIP_SWAP_DELAY_MS = CARD_FLIP_DURATION_MS / 2;
 const VIEW_MODE_REDIRECT_SECONDS = 5;
-const SLIDE_ORDER: SlideId[] = ["attendance", "contact", "guests", "travel", "afterWedding", "activities", "notes"];
-const ACTIVITY_OPTIONS = [
-  {
-    label: "Hot Balloon (, approx. $495 per person with breakfast and transportation)",
-    date: "07 Sept, Monday Early Morning",
-    price: "$445.50 | was 495 | if 10+ ppl",
-    description: "Enjoy a breathtaking hot air balloon ride over the picturesque landscapes of Cairns, followed by a delightful breakfast and convenient transportation back to your accommodation.",
-    value: "hotBalloon",
-    link: "https://www.hotair.com.au/"
-  },
-  {
-    label: "National Park with River Drift (07 Sept, Monday Afternoon, approx. $145 per person)",
-    date: "07 Sept, Monday Afternoon",
-    price: "$155 | private group of 10",
-    description: "Explore the stunning national park with a thrilling river drift experience, perfect for nature lovers and adventure seekers.",
-    value: "nationalParkRiverDrift", 
-    link: "https://backcountrybliss.com.au/tours/river-drift-snorkelling/"
-  },
-  {
-    label: "Reef Magic Great Barrier Reef Tour Snorkel & Diving (08 Sept, Tuesday full day, $360 adult $185 child (4-14), free for infant (0-3). Snorkel and Lunch included. Optional extras such as Deep Diving. More details: https://www.reefmagic.com.au/)",
-    date: "08 Sept, Tuesday full day",
-    price: {
-      adult: "$288 (was $360)",
-      child: "$156 (was $195)",
-      infant: "free (0-3)"
-    },
-    description: "Experience the beauty of the Great Barrier Reef with a thrilling snorkeling and diving adventure, complete with snorkel and lunch included.",
-    value: "reefMagicTour", 
-    link: "https://www.reefmagic.com.au/"
-  },
-  {
-    label: "I am not interested.",
-    value: NOT_INTERESTED_ACTIVITY
-  }
-] as const;
 
 const MODE_BUTTON_CLASS =
   "rounded-lg border border-stone-300 bg-white/80 px-4 py-2 text-sm text-stone-700 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60";
-
-const createGuest = (): GuestInput => ({
-  name: "",
-  type: "adult",
-  dietaryRequirement: ""
-});
-
-const createInitialFormState = (): RSVPFormState => ({
-  attendanceStatus: null,
-  email: "",
-  phone: "",
-  notes: "",
-  hotelAddress: "",
-  flightArrival: "",
-  needsShuttle: false,
-  joinAfterWeddingActivities: null,
-  joinGroupDinner: null,
-  selectedActivities: [],
-  guests: [createGuest()]
-});
-
-const padTwo = (value: number): string => String(value).padStart(2, "0");
-
-const convertIsoToAESTLocalInput = (value: string): string => {
-  if (!value) return "";
-  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
-    return value;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const aestDate = new Date(date.getTime() + (10 * 60 * 60 * 1000));
-  const year = aestDate.getUTCFullYear();
-  const month = padTwo(aestDate.getUTCMonth() + 1);
-  const day = padTwo(aestDate.getUTCDate());
-  const hour = padTwo(aestDate.getUTCHours());
-  const minute = padTwo(aestDate.getUTCMinutes());
-  return `${year}-${month}-${day}T${hour}:${minute}`;
-};
-
-const toFormState = (data?: RSVPFormPayload): RSVPFormState => {
-  if (!data) {
-    return createInitialFormState();
-  }
-
-  const joinAfterWeddingActivities = data.joinAfterWeddingActivities ?? null;
-
-  return {
-    attendanceStatus: data.attendanceStatus,
-    email: data.email ?? "",
-    phone: data.phone ?? "",
-    notes: data.notes ?? "",
-    hotelAddress: data.hotelAddress ?? "",
-    flightArrival: convertIsoToAESTLocalInput(data.flightArrival ?? ""),
-    needsShuttle: data.needsShuttle,
-    joinAfterWeddingActivities,
-    joinGroupDinner: joinAfterWeddingActivities ? (data.joinGroupDinner ?? null) : null,
-    selectedActivities: joinAfterWeddingActivities ? (data.selectedActivities ?? []) : [],
-    guests: (data.guests ?? []).length > 0
-      ? data.guests.map((guest) => ({
-          name: guest.name ?? "",
-          type: guest.type ?? "adult",
-          dietaryRequirement: guest.dietaryRequirement ?? ""
-        }))
-      : [createGuest()]
-  };
-};
-
-const formatGuestNames = (guests: GuestInput[]): string | null => {
-  const names = guests.map((guest) => guest.name.trim()).filter(Boolean);
-
-  if (names.length === 0) return null;
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return names.join(" & ");
-
-  const lastName = names[names.length - 1];
-  return `${names.slice(0, -1).join(", ")} & ${lastName}`;
-};
-
-const getActivityDetails = (selectedActivities: string[]): { name: string; date?: string }[] => {
-  const normalizedActivities = normalizeSelectedActivities(selectedActivities);
-
-  return normalizedActivities.map((selectedValue) => {
-    const matchingOption = ACTIVITY_OPTIONS.find((option) => option.value === selectedValue);
-    const date = matchingOption && "date" in matchingOption ? matchingOption.date : undefined;
-
-    return {
-      name: (matchingOption?.label ?? selectedValue).split("(")[0].trim(),
-      date
-    };
-  });
-};
-
-const convertAESTLocalToIso = (value: string): string => {
-  if (!value) return "";
-  const [datePart, timePart] = value.split("T");
-  if (!datePart || !timePart) return "";
-
-  const [yearText, monthText, dayText] = datePart.split("-");
-  const [hourText, minuteText] = timePart.split(":");
-  const year = Number(yearText);
-  const month = Number(monthText);
-  const day = Number(dayText);
-  const hour = Number(hourText);
-  const minute = Number(minuteText);
-
-  if ([year, month, day, hour, minute].some((segment) => Number.isNaN(segment))) {
-    return "";
-  }
-
-  const utcTimestamp = Date.UTC(year, month - 1, day, hour - 10, minute);
-  return new Date(utcTimestamp).toISOString();
-};
-
-const normalizeSelectedActivities = (selectedActivities: string[]): string[] => {
-  if (selectedActivities.includes(NOT_INTERESTED_ACTIVITY)) {
-    return [NOT_INTERESTED_ACTIVITY];
-  }
-
-  return selectedActivities.filter(Boolean);
-};
-
-const getVisibleSlides = (form: RSVPFormState): SlideId[] => {
-  if (form.attendanceStatus === false) {
-    return ["attendance", "notes"];
-  }
-
-  const slides: SlideId[] = ["attendance", "contact", "guests", "travel", "afterWedding"];
-
-  if (form.joinAfterWeddingActivities === true) {
-    slides.push("activities");
-  }
-
-  slides.push("notes");
-  return slides;
-};
 
 const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorMessage }) => {
   const initialMode = prefillData?.isSubmitted ? "view" : "initial";
   const [form, setForm] = useState<RSVPFormState>(() => toFormState(prefillData));
   const [mode, setMode] = useState<FormMode>(initialMode);
-  const [renderedMode, setRenderedMode] = useState<FormMode>(initialMode);
   const [hasSubmittedRsvp, setHasSubmittedRsvp] = useState(Boolean(prefillData?.isSubmitted));
-  const [isModeTransitioning, setIsModeTransitioning] = useState(false);
-  const [errors, setErrors] = useState<Record<ValidationErrorKey, string>>({
-    attendance: "",
-    email: "",
-    guestDetails: "",
-    afterWedding: "",
-    groupDinner: "",
-    selectedActivities: ""
-  });
+  const [errors, setErrors] = useState<ValidationErrors>(EMPTY_ERRORS);
   const [guestNameErrors, setGuestNameErrors] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<SubmitMessage>(null);
@@ -275,8 +58,6 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
   const [secondsUntilViewMode, setSecondsUntilViewMode] = useState(VIEW_MODE_REDIRECT_SECONDS);
   const cardRef = useRef<HTMLElement | null>(null);
   const transitionTimeoutRef = useRef<number | null>(null);
-  const modeSwapTimeoutRef = useRef<number | null>(null);
-  const modeTransitionTimeoutRef = useRef<number | null>(null);
   const successRedirectTimeoutRef = useRef<number | null>(null);
   const pendingErrorScrollRef = useRef<ValidationErrorKey | null>(null);
   const attendanceErrorRef = useRef<HTMLParagraphElement | null>(null);
@@ -285,17 +66,14 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
   const afterWeddingErrorRef = useRef<HTMLParagraphElement | null>(null);
   const groupDinnerErrorRef = useRef<HTMLParagraphElement | null>(null);
   const selectedActivitiesErrorRef = useRef<HTMLParagraphElement | null>(null);
-  const errorRefs: ErrorRefMap = {
+  const errorRefs = useMemo(() => ({
     attendance: attendanceErrorRef,
     email: emailErrorRef,
     guestDetails: guestDetailsErrorRef,
     afterWedding: afterWeddingErrorRef,
     groupDinner: groupDinnerErrorRef,
     selectedActivities: selectedActivitiesErrorRef
-  };
-  const handleResetInvite = () => {
-    clearInviteCode();
-  };
+  }), []);
 
   const scrollCardToTop = useCallback(() => {
     cardRef.current?.scrollIntoView({
@@ -303,6 +81,10 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
       block: "start"
     });
   }, []);
+
+  // The card flips between the initial / view / edit faces.
+  const { renderedFace: renderedMode, isFlipping: isModeTransitioning, jumpTo: jumpToMode } =
+    useCardFlip<FormMode>(mode, scrollCardToTop);
 
   const resetEditViewState = useCallback(() => {
     pendingErrorScrollRef.current = null;
@@ -349,43 +131,14 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
       : Boolean(errors[errorKey]);
 
     if (hasError) {
-      switch (errorKey) {
-        case "attendance":
-          scrollToError(attendanceErrorRef.current);
-          break;
-        case "email":
-          scrollToError(emailErrorRef.current);
-          break;
-        case "guestDetails":
-          scrollToError(guestDetailsErrorRef.current);
-          break;
-        case "afterWedding":
-          scrollToError(afterWeddingErrorRef.current);
-          break;
-        case "groupDinner":
-          scrollToError(groupDinnerErrorRef.current);
-          break;
-        case "selectedActivities":
-          scrollToError(selectedActivitiesErrorRef.current);
-          break;
-      }
+      scrollToError(errorRefs[errorKey].current);
       pendingErrorScrollRef.current = null;
     }
-  }, [errors, guestNameErrors]);
+  }, [errors, errorRefs, guestNameErrors]);
 
   useEffect(() => {
     const nextMode = prefillData?.isSubmitted ? "view" : "initial";
     const nextForm = toFormState(prefillData);
-
-    if (modeSwapTimeoutRef.current !== null) {
-      window.clearTimeout(modeSwapTimeoutRef.current);
-      modeSwapTimeoutRef.current = null;
-    }
-
-    if (modeTransitionTimeoutRef.current !== null) {
-      window.clearTimeout(modeTransitionTimeoutRef.current);
-      modeTransitionTimeoutRef.current = null;
-    }
 
     if (successRedirectTimeoutRef.current !== null) {
       window.clearTimeout(successRedirectTimeoutRef.current);
@@ -394,17 +147,9 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
 
     setForm(nextForm);
     setMode(nextMode);
-    setRenderedMode(nextMode);
+    jumpToMode(nextMode);
     setHasSubmittedRsvp(Boolean(prefillData?.isSubmitted));
-    setIsModeTransitioning(false);
-    setErrors({
-      attendance: "",
-      email: "",
-      guestDetails: "",
-      afterWedding: "",
-      groupDinner: "",
-      selectedActivities: ""
-    });
+    setErrors(EMPTY_ERRORS);
     setGuestNameErrors([]);
     setSubmitMessage(null);
     setIsDirty(false);
@@ -412,20 +157,12 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
     setCurrentSlide("attendance");
     setRenderedSlide("attendance");
     setIsSlideVisible(true);
-  }, [prefillData]);
+  }, [jumpToMode, prefillData]);
 
   useEffect(() => {
     return () => {
       if (transitionTimeoutRef.current !== null) {
         window.clearTimeout(transitionTimeoutRef.current);
-      }
-
-      if (modeSwapTimeoutRef.current !== null) {
-        window.clearTimeout(modeSwapTimeoutRef.current);
-      }
-
-      if (modeTransitionTimeoutRef.current !== null) {
-        window.clearTimeout(modeTransitionTimeoutRef.current);
       }
 
       if (successRedirectTimeoutRef.current !== null) {
@@ -475,34 +212,6 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
   }, [currentSlide, renderedSlide]);
 
   useEffect(() => {
-    if (mode === renderedMode) {
-      return;
-    }
-
-    scrollCardToTop();
-
-    if (modeSwapTimeoutRef.current !== null) {
-      window.clearTimeout(modeSwapTimeoutRef.current);
-    }
-
-    if (modeTransitionTimeoutRef.current !== null) {
-      window.clearTimeout(modeTransitionTimeoutRef.current);
-    }
-
-    setIsModeTransitioning(true);
-
-    modeSwapTimeoutRef.current = window.setTimeout(() => {
-      setRenderedMode(mode);
-      modeSwapTimeoutRef.current = null;
-    }, CARD_FLIP_SWAP_DELAY_MS);
-
-    modeTransitionTimeoutRef.current = window.setTimeout(() => {
-      setIsModeTransitioning(false);
-      modeTransitionTimeoutRef.current = null;
-    }, CARD_FLIP_DURATION_MS);
-  }, [mode, renderedMode, scrollCardToTop]);
-
-  useEffect(() => {
     if (mode !== "edit" || currentSlide !== "success") {
       if (successRedirectTimeoutRef.current !== null) {
         window.clearTimeout(successRedirectTimeoutRef.current);
@@ -533,10 +242,6 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
       }
     };
   }, [changeMode, currentSlide, mode, secondsUntilViewMode]);
-
-  const setFieldError = (key: ValidationErrorKey, message: string) => {
-    setErrors((prev) => ({ ...prev, [key]: message }));
-  };
 
   const clearFieldError = (key: ValidationErrorKey) => {
     setErrors((prev) => {
@@ -599,27 +304,7 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
   const handleSelectedActivitiesChange = (selectedActivities: string[]) => {
     clearFieldError("selectedActivities");
 
-    const hasNotInterested = selectedActivities.includes(NOT_INTERESTED_ACTIVITY);
-    const hadNotInterested = form.selectedActivities.includes(NOT_INTERESTED_ACTIVITY);
-
-    let nextSelectedActivities: string[];
-
-    if (hasNotInterested && !hadNotInterested) {
-      // User just checked "I am not interested" - clear all other options
-      nextSelectedActivities = [NOT_INTERESTED_ACTIVITY];
-    } else if (!hasNotInterested && hadNotInterested) {
-      // User just unchecked "I am not interested" - keep remaining selections
-      nextSelectedActivities = selectedActivities;
-    } else if (hasNotInterested && hadNotInterested) {
-      // "I am not interested" was already checked, user is selecting another option
-      // Remove "I am not interested" and keep the newly selected option
-      nextSelectedActivities = selectedActivities.filter((value) => value !== NOT_INTERESTED_ACTIVITY);
-    } else {
-      // Regular case: user is selecting normal options without "I am not interested"
-      nextSelectedActivities = selectedActivities;
-    }
-
-    updateForm("selectedActivities", nextSelectedActivities);
+    updateForm("selectedActivities", nextSelectedActivities(form.selectedActivities, selectedActivities));
   };
 
   const handleAddGuest = () => {
@@ -638,77 +323,17 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
   };
 
   const validateSlide = (slideId: SlideId): boolean => {
-    switch (slideId) {
-      case "attendance":
-        if (form.attendanceStatus === null) {
-          pendingErrorScrollRef.current = "attendance";
-          setFieldError("attendance", "Please choose whether you will be joining us.");
-          return false;
-        }
-        clearFieldError("attendance");
-        return true;
-      case "contact":
-        if (!EMAIL_REGEX.test(form.email.trim())) {
-          pendingErrorScrollRef.current = "email";
-          setFieldError("email", "Please enter a valid email address.");
-          return false;
-        }
-        clearFieldError("email");
-        return true;
-      case "guests":
-        if (form.guests.length === 0) {
-          pendingErrorScrollRef.current = "guestDetails";
-          setFieldError("guestDetails", "Please provide a name for each guest.");
-          setGuestNameErrors([]);
-          return false;
-        }
-
-        {
-          const nextGuestNameErrors = form.guests.map((guest) =>
-            guest.name.trim().length === 0 ? "Please provide a name for each guest." : ""
-          );
-
-          if (nextGuestNameErrors.some(Boolean)) {
-            pendingErrorScrollRef.current = "guestDetails";
-            clearFieldError("guestDetails");
-            setGuestNameErrors(nextGuestNameErrors);
-            return false;
-          }
-        }
-
-        setGuestNameErrors([]);
-        clearFieldError("guestDetails");
-        return true;
-      case "afterWedding":
-        if (form.joinAfterWeddingActivities === null) {
-          pendingErrorScrollRef.current = "afterWedding";
-          setFieldError("afterWedding", "Please choose whether your group wants to join our after wedding activities.");
-          return false;
-        }
-        clearFieldError("afterWedding");
-        return true;
-      case "activities":
-        if (form.joinGroupDinner === null) {
-          pendingErrorScrollRef.current = "groupDinner";
-          setFieldError("groupDinner", "Please let us know whether your group wants to join the group dinner.");
-          return false;
-        }
-
-        clearFieldError("groupDinner");
-
-        if (form.selectedActivities.length === 0) {
-          pendingErrorScrollRef.current = "selectedActivities";
-          setFieldError("selectedActivities", "Please select at least one activity.");
-          return false;
-        }
-
-        clearFieldError("selectedActivities");
-        return true;
-      case "travel":
-      case "notes":
-      case "success":
-        return true;
+    const check = checkSlide(slideId, form);
+    if (check.scrollTo) {
+      pendingErrorScrollRef.current = check.scrollTo;
     }
+    if (Object.keys(check.errors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...check.errors }));
+    }
+    if (check.guestNameErrors) {
+      setGuestNameErrors(check.guestNameErrors);
+    }
+    return check.valid;
   };
 
   const validateVisibleSlides = (): boolean => {
@@ -775,30 +400,7 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
       return;
     }
 
-    const joinAfterWeddingActivities = form.attendanceStatus ? form.joinAfterWeddingActivities === true : false;
-    const selectedActivities = joinAfterWeddingActivities ? normalizeSelectedActivities(form.selectedActivities) : [];
-    const joinGroupDinner = joinAfterWeddingActivities ? form.joinGroupDinner === true : false;
-
-    const payload: RSVPFormPayload = {
-      isSubmitted: true,
-      attendanceStatus: form.attendanceStatus,
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      notes: form.notes.trim(),
-      hotelAddress: form.hotelAddress.trim(),
-      flightArrival: convertAESTLocalToIso(form.flightArrival),
-      needsShuttle: form.needsShuttle,
-      joinAfterWeddingActivities,
-      joinGroupDinner,
-      selectedActivities,
-      guests: form.attendanceStatus
-        ? form.guests.map((guest) => ({
-            name: guest.name.trim(),
-            type: guest.type,
-            dietaryRequirement: guest.dietaryRequirement.trim()
-          }))
-        : []
-    };
+    const payload = buildRsvpPayload({ ...form, attendanceStatus: form.attendanceStatus });
 
     setIsSubmitting(true);
     try {
@@ -839,7 +441,7 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
     joiningAfterWeddingActivities: form.joinAfterWeddingActivities === null ? "Not answered" : form.joinAfterWeddingActivities ? "Yes" : "No",
     groupDinner: form.joinGroupDinner === null ? "Not answered" : form.joinGroupDinner ? "Yes" : "No",
     activities: activityDetails,
-    notInterested: form.selectedActivities.includes(NOT_INTERESTED_ACTIVITY)
+    notInterested: isNotInterested(form.selectedActivities)
   }
   const isFirstSlide = currentSlideIndex <= 0;
   const isLastSlide = currentSlide === "notes";
@@ -848,21 +450,6 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
     : slideDirection === "forward"
       ? "opacity-0 translate-x-6"
       : "opacity-0 -translate-x-6";
-  const inviteErrorContent = inviteErrorMessage ? (
-    <div className="flex min-h-[calc(100dvh-3rem)] flex-col items-center justify-center rounded-2xl border border-red-100 bg-white/80 p-6 text-center shadow-sm backdrop-blur-sm sm:min-h-[calc(100dvh-4rem)] md:p-8 lg:min-h-[calc(100dvh-5rem)]">
-      <p className="mb-3 text-sm uppercase tracking-[0.2em] text-red-500">RSVP unavailable</p>
-      <h2 className="mb-3 text-3xl font-light tracking-wide text-stone-700 md:text-4xl">Invite code not found</h2>
-      <p className="max-w-xl text-stone-500">{inviteErrorMessage}</p>
-      <button
-        type="button"
-        onClick={handleResetInvite}
-        className="mt-8 rounded-lg bg-stone-500 px-6 py-2.5 text-white hover:bg-stone-600 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        Try another invite code
-      </button>
-    </div>
-  ) : null;
-
   const renderModeContent = () => {
     if (renderedMode === "initial") {
       return (
@@ -946,7 +533,7 @@ const RSVPForm: React.FC<RSVPFormProps> = ({ onSubmit, prefillData, inviteErrorM
             backgroundColor: 'rgba(218, 238, 243, 0.94)'
           }}
         >
-            {inviteErrorContent ?? renderModeContent()}
+            {inviteErrorMessage ? <RSVPInviteError message={inviteErrorMessage} /> : renderModeContent()}
         </div>
       </div>
     </section>

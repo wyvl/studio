@@ -1,8 +1,8 @@
 import PillList from "../../shared/site/components/Pill";
 import Text from "../../shared/site/components/Text";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import { SKILLS, type SkillKey } from "../data/resume";
-import { LEFT, ROW } from "./layout";
+import { LEFT, ROW } from "../data/layout";
 
 // was .skills / .skill-row
 export default function SkillsBlock({ order }: { order: readonly SkillKey[] }) {

@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import DotList from "../../shared/site/components/DotList";
 import Line from "../../shared/site/components/Line";
 import Text from "../../shared/site/components/Text";
-import { cx } from "../../shared/site/components/cx";
+import { cx } from "../../shared/site/utils/cx";
 import type { ResumeEntry } from "../data/resume";
-import { LEFT, ROW } from "./layout";
+import { LEFT, ROW } from "../data/layout";
 
 type EntryProps = {
   entry: ResumeEntry;
