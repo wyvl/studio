@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ANALYTICS_NOTICE, CONTACT_LINKS, CREDIT_ID, CREDITS, type FooterLink } from "../data/footer";
+import { ANALYTICS_NOTICE, BYLINE, CONTACT_LINKS, CREDIT_ID, CREDITS, type FooterLink } from "../data/footer";
 import { CC_BADGES, GAME, GAME_ICONS } from "../data/game";
 import type { HeroTheme } from "../hooks/useHeroTheme";
 import useOrbitGame from "../hooks/useOrbitGame";
@@ -313,7 +313,8 @@ function FooterText({ s, width }: { s: number; width: number }) {
           ))}
         </ul>
       </section>
-      <p className="mt-3 mb-0">{ANALYTICS_NOTICE}</p>
+      <p className="mt-3 mb-0">{BYLINE}</p>
+      <p className="mt-1 mb-0">{ANALYTICS_NOTICE}</p>
     </div>
   );
 }

@@ -42,4 +42,6 @@ export const CREDITS: readonly { title: string; parts: readonly CreditPart[] }[]
   },
 ];
 
+export const BYLINE = "Designed and built by Vivian Lee";
+
 export const ANALYTICS_NOTICE = "This site uses Microsoft Clarity to see how visitors use it. No cookies are stored.";
