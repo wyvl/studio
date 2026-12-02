@@ -218,39 +218,17 @@ export function choreograph(p: number, g: Geom, relOverride = 0): Frame {
   let c: Point;
   let dir: Point = { x: 0, y: 0 };
   if (relT > 0) {
-    const stageCentre = { x: g.stage.left + (STAGE.width * g.s) / 2, y: g.stage.top + (STAGE.height * g.s) / 2 };
-    const rx0 = a.x - stageCentre.x;
-    const ry0 = a.y - stageCentre.y;
-    const radius = Math.hypot(rx0, ry0);
-    const theta0 = Math.atan2(ry0, rx0);
-    const cs = PHASE.circleShare;
-
-    if (relT <= cs) {
-      // First circle around the hero stage counter-clockwise
-      const t = relT / cs;
-      const theta = theta0 - 2 * Math.PI * t;
-      c = {
-        x: stageCentre.x + radius * Math.cos(theta),
-        y: stageCentre.y + radius * Math.sin(theta),
-      };
-      dir = { x: Math.sin(theta), y: -Math.cos(theta) };
-    } else {
-      // Smoothly exit the circle along a cubic Bézier to the guide corner
-      const t = (relT - cs) / (1 - cs);
-      const t0 = { x: Math.sin(theta0), y: -Math.cos(theta0) };
-      const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const p1 = { x: a.x + t0.x * dist * 0.4, y: a.y + t0.y * dist * 0.4 };
-      const p2 = control(g, a, b, guide);
-      const mt = 1 - t;
-      c = {
-        x: mt ** 3 * a.x + 3 * mt ** 2 * t * p1.x + 3 * mt * t ** 2 * p2.x + t ** 3 * b.x,
-        y: mt ** 3 * a.y + 3 * mt ** 2 * t * p1.y + 3 * mt * t ** 2 * p2.y + t ** 3 * b.y,
-      };
-      dir = {
-        x: 3 * mt ** 2 * (p1.x - a.x) + 6 * mt * t * (p2.x - p1.x) + 3 * t ** 2 * (b.x - p2.x),
-        y: 3 * mt ** 2 * (p1.y - a.y) + 6 * mt * t * (p2.y - p1.y) + 3 * t ** 2 * (b.y - p2.y),
-      };
-    }
+    // one gentle arc straight to the guide corner (owner, 2026-12-02: the lap around the stage moved too fast)
+    const ctl = control(g, a, b, guide);
+    const mt = 1 - relT;
+    c = {
+      x: mt * mt * a.x + 2 * mt * relT * ctl.x + relT * relT * b.x,
+      y: mt * mt * a.y + 2 * mt * relT * ctl.y + relT * relT * b.y,
+    };
+    dir = {
+      x: 2 * mt * (ctl.x - a.x) + 2 * relT * (b.x - ctl.x),
+      y: 2 * mt * (ctl.y - a.y) + 2 * relT * (b.y - ctl.y),
+    };
 
     c = {
       x: clamp(c.x, COMPANION.gutter + g.safe.left + guide.w / 2, g.vw - COMPANION.gutter - g.safe.right - guide.w / 2),

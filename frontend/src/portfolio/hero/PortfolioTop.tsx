@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { MotionConfig, useReducedMotion } from "motion/react";
 import BeliefCards from "./BeliefCards";
@@ -15,6 +15,9 @@ import useClickFeedback from "../hooks/useClickFeedback";
 import useCompanionDrag from "../hooks/useCompanionDrag";
 import { DOCK_WORK_FROM_PP } from "../data/dock";
 import useHashScroll, { elementTop } from "../hooks/useHashScroll";
+import useHeroAutoScroll from "../hooks/useHeroAutoScroll";
+import useHeroSettled from "../hooks/useHeroSettled";
+import usePhone from "../hooks/usePhone";
 import useImagesReady from "../hooks/useImagesReady";
 import { HERO_PRELOAD, PRELOAD_TIMEOUT_MS } from "../data/preload";
 import type { HeroTheme } from "../hooks/useHeroTheme";
@@ -132,10 +135,34 @@ export default function PortfolioTop({ variant, workId, theme, belief }: Portfol
   // deep links: /#portfolio (and /design#portfolio) → the open folder, as the dock's Projects does; #credit → the
   // footer's credits (OrbitGame)
   useHashScroll({ portfolio: seq.folderScrollY, credit: () => elementTop(CREDIT_ID) }, imagesReady);
+  // above phone width, once the loader has gone: a downward wheel/key at the top plays the hero to the typing trigger,
+  // and one at the open folder plays the cards falling into "I believe" (docs/designs/2026-12-02-portfolio-hero-auto-scroll.md)
+  const settled = useHeroSettled();
+  const phone = usePhone();
+  const { folderScrollY, spillRange } = seq;
+  useHeroAutoScroll(
+    { section: refs.section, headline: seqRefs.headline },
+    { enabled: settled && !phone, reduced, ppAt, spillRange },
+  );
+  // "Skip intro" (keyboard users, shown on focus): the open folder, as /#portfolio and the dock's Projects do
+  const onSkipIntro = useCallback((e: MouseEvent<HTMLAnchorElement>) => {
+    const top = folderScrollY();
+    if (top == null) return;
+    e.preventDefault();
+    e.currentTarget.blur();   // it's done its job: hide it again (the next Tab continues from here)
+    window.scrollTo({ top });
+  }, [folderScrollY]);
 
   return (
     <MotionConfig reducedMotion="user">
       <div ref={refs.host} className="overflow-x-clip" style={SAFE_VARS}>
+        <a
+          href="#portfolio"
+          onClick={onSkipIntro}
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-4 focus-visible:left-4 focus-visible:z-100 focus-visible:rounded-full focus-visible:bg-white focus-visible:px-4 focus-visible:py-2 focus-visible:text-[15px] focus-visible:text-[#060821] focus-visible:shadow-lg"
+        >
+          Skip intro
+        </a>
         {/* the page below the intro follows the theme too (#060821 in night, white in day), so the dock ink does */}
         <Dock
           ref={dockRef}

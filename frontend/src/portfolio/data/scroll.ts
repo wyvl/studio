@@ -11,8 +11,7 @@ export const RUNWAY_VH = 0.75;
 // after the dock reaches the bottom), so there is no dead scroll gap before the page scrolls down.
 export const PHASE = {
   dock: [0, 0.96],         // dock: top → bottom
-  relocateEnd: 1,          // circle + move to guide box finishes right as the runway ends
-  circleShare: 0.45,       // first 45% of relocation circles the hero stage, then glides to the corner
+  relocateEnd: 1,          // the arc to the guide box finishes right as the runway ends
   relocateDurationSec: 1,  // time to finish reaching the left bottom corner after the dock reaches the bottom
 } as const;
 
@@ -79,6 +78,24 @@ export const YOU_CURSOR = {
 // triggerLine: typing starts once the headline's top rises past this share of the viewport height (0.5 = the middle).
 // Phones (≤ COMPANION.phoneMax) use phoneTriggerLine: typing starts once the introduction is 30% up the screen.
 export const TYPING = { charMs: 55, startDelayMs: 0, triggerLine: 0.5, phoneTriggerLine: 0.7, caretFadeMs: 600 } as const;
+
+// Hero auto-scroll (docs/designs/2026-12-02-portfolio-hero-auto-scroll.md): above phone width, the first downward wheel or
+// key at the top of the hero runway plays it to the typing trigger in one go. The word and the folder rising scroll
+// natively; once the folder opens, the next downward input plays the cards falling into "I believe". Touch scrolls
+// natively. Tune by eye.
+export const AUTO_SCROLL = {
+  armPx: 4,               // scrollY ≤ this = "at the top": the next downward input auto-plays
+  durationMs: 1400,       // whole tween, top → landing
+  spillDurationMs: 1800,  // second leg: the folder opening → every card landed in "I believe"
+  spillCatchPx: 2,        // downward input from yOpen − this … (the dock's Projects lands on yOpen)
+  spillEndTolPx: 40,      // … up to y1 − this plays the spill; past it, native
+  runwayShareMin: 0.6,    // ≥ this share of the time is spent in the hero runway (dock travel + companion relocation)
+  landBiasPx: 8,          // land this far past the trigger line, so the typing IntersectionObserver fires for sure
+  externalTolPx: 2,       // scrollY off the last written value by more than this = someone else scrolled: cancel
+  momentumIdleMs: 160,    // after landing, keep swallowing downward wheel until this long without one
+  momentumMaxMs: 1200,    // … but never longer than this after landing
+} as const;
+
 export const DESCRIPTION_FADE = { duration: 0.7, ease: "easeInOut" } as const;
 export const REDUCED_CROSSFADE_MS = 200;
 

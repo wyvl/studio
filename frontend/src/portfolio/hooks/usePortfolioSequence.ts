@@ -39,6 +39,8 @@ export type PortfolioSequence = {
   // the dock's Projects target: where the folder's centre reaches the middle of the viewport and the flap opens
   // (before the spill geometry is measured: K5, the unpin); null until measured
   folderScrollY: () => number | null;
+  // the folder opening (yOpen) → every card landed in "I believe" (y1), in scrollY; null until measured
+  spillRange: () => { yOpen: number; y1: number } | null;
   scene: MotionValue<SceneGeom | null>;
   finish: boolean;
   headlineX: MotionValue<number>;
@@ -102,6 +104,10 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
     const t = track.get();
     const sg = scene.get();
     return t && sg ? t.runwayDocTop - sg.seqTop + t.travel : null;
+  });
+  const [spillRange] = useState(() => (): { yOpen: number; y1: number } | null => {
+    const g = spillGeom.get();
+    return g ? { yOpen: Math.ceil(g.yOpen), y1: Math.ceil(g.y1) } : null;
   });
   const pp = useTransform(() => ppAt(scrollY.get()));
   // what the scene shows: reduced motion has two states, K0 and K5, switching at K1
@@ -368,5 +374,5 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
   };
   // stable identity, so children can depend on these objects
   const stable = useRef(out);
-  return { ...stable.current, pp, ppAt, folderScrollY, scene, finish, slots };
+  return { ...stable.current, pp, ppAt, folderScrollY, spillRange, scene, finish, slots };
 }
