@@ -118,7 +118,7 @@ export const FOLDER_OPEN = {
   ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
 } as const;
 
-// Resting slots around the belief copy (CB), which sits on the left on /new desk (owner, 2026-11-29, Figma frame 8).
+// Resting slots around the belief copy (CB), which sits on the left on desk (owner, 2026-11-29, Figma frame 8).
 // desk: centre = CB left/right edge + dx·u, CB vertical centre + dy·u, u = clamp((section.width − CB.right) / 490, 0.7, 1);
 // narrow: centre x = CB.left + fx·CB.width, y = CB top/bottom + dy. rho: landed width ÷ the card's Figma w.
 // rotate: CSS deg. Starting values, tuned against frame 8/9 (desk) and a 390px phone (narrow).

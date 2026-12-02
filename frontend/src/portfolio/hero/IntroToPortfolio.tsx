@@ -30,7 +30,7 @@ const RUNWAY_VARS = {
 // A runway (#intro) whose sticky scene pins the headline at 12% of the viewport (--seq-top, measured), then
 // scrubs K0 → K5: the headline shift and divider, "PORTFOLIO" entering tilted and coming into focus, and the
 // folder rising with the word sandwiched between its cards and its cloud. The companion, dock and YOU cursor
-// stay in RedesignTop's fixed layers above the scene. No overflow on the runway, or the scene wouldn't stick.
+// stay in PortfolioTop's fixed layers above the scene. No overflow on the runway, or the scene wouldn't stick.
 export default function IntroToPortfolio({ theme, ready, reduced, refs, seq }: IntroToPortfolioProps) {
   const day = theme === "day";
   const { typed, caretVisible, descriptionVisible } = useTypewriter(LENGTH, refs.headline, refs.runway, ready, seq.finish);

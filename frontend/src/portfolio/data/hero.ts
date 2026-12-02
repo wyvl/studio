@@ -1,5 +1,5 @@
 // Portfolio hero (docs/designs/2026-11-25-portfolio-hero-dock.md). Every number is Figma px, transcribed
-// from the "redesign" page frames: "night mode" / "day mode" (rest) and "moved state" (pointer at (−1, +1)).
+// from the Figma frames: "night mode" / "day mode" (rest) and "moved state" (pointer at (−1, +1)).
 // Stage coordinates are relative to the Figma frame "main content" (origin 333, 240.31 in the 1728 frame).
 
 export const STAGE = { width: 1009, height: 668 } as const;

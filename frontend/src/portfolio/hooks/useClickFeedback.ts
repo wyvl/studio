@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { ACTIONABLE, BOB, CLICK_GLOW } from "../data/cursor";
 
-// Mouse clicks on /new (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §2): an actionable
+// Mouse clicks on the portfolio (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §2): an actionable
 // element (or its [data-bob] child) moves up and back, ease-in-out; anywhere else a soft radial glow blooms on the
 // glow layer at the click point. One delegated pointerdown listener, no React state. Touch, pen and keyboard get neither.
 // The bob animates the `translate` property additively, so it composes with motion's transform and any hover lift.

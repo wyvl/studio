@@ -41,7 +41,7 @@ export type ProjectId =
   | "wedding" | "visual-editors" | "design-system" | "analytics" | "guidelines"
   | "component-library" | "goal-template" | "diary-notes" | "toyota" | "watch";
 
-// Decorative images in the page margins beside a case study: /new at ≥ SATELLITE_MIN_VW only, alt always "", placed
+// Decorative images in the page margins beside a case study: at ≥ SATELLITE_MIN_VW only, alt always "", placed
 // outside SATELLITE_SAFE by satelliteGeometry.ts (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md).
 type SatelliteBase = {
   side: "left" | "right";

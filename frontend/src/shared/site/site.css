@@ -25,14 +25,14 @@
   --color-blob-cyan: #7fd8e8;
   --color-blob-teal: #9fe6dc;
 
-  /* portfolio hero + dock (Figma redesign page) */
+  /* portfolio hero + dock (Figma) */
   --color-hero-night-from: #060821;
   --color-hero-night-to: #040b51;
   --color-hero-day-from: #dee0fa;
   --color-hero-day-to: #84869e;
   --color-dock-glass: rgb(255 255 255 / 0.2);   /* Rectangle 66 fill, both themes */
 
-  /* case-study browser window (Screenshot.tsx; Figma redesign › "web browser light" 528:8542 / "web browser dark" 528:8543).
+  /* case-study browser window (Screenshot.tsx; Figma "web browser light" 528:8542 / "web browser dark" 528:8543).
      Strokes are exact; APPROX values were sampled from a render — check against the Figma frames. */
   --color-browser-light-from: #e3e3f3;  /* APPROX: "Light" fill */
   --color-browser-light-to: #f0efe3;    /* APPROX */
@@ -55,7 +55,7 @@
   --breakpoint-fab: 1060px;      /* resume: fab: = the old (min-width:1060px) */
 }
 
-/* Portfolio /new: lengths the scroll choreography reads back in px (useScrollChoreography), env() included */
+/* Portfolio: lengths the scroll choreography reads back in px (useScrollChoreography), env() included */
 @property --dock-bottom { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --safe-top { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --safe-right { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -208,7 +208,7 @@
   .dock {
     --u: min(100vw / 1440, 87px / 84);
     --dock-top: calc(var(--u) * 43);
-    --dock-bottom: calc(var(--u) * 8);   /* docked at the bottom while scrolling (/new) */
+    --dock-bottom: calc(var(--u) * 8);   /* docked at the bottom while scrolling (portfolio) */
     --dock-h: calc(var(--u) * 84);
     --dock-r: calc(var(--u) * 38);
     --dock-pad: calc(var(--u) * 27.5);
@@ -319,7 +319,7 @@
     .dock-icon { transition: none; }
   }
 
-  /* ---------- Portfolio /new, night: the page below the intro is #060821 (PortfolioPage data-surface) ---------- */
+  /* ---------- Portfolio, night: the page below the intro is #060821 (PortfolioPage data-surface) ---------- */
   /* Re-points the shared ink tokens for everything inside, so Text/Pill variants need no night branch.
      Same blue-tinted white family as the introduction's night text (Introduction.tsx). */
   [data-surface="night"] {
@@ -365,7 +365,7 @@
     .folder-card:hover .folder-card-lift { translate: none; }
   }
 
-  /* ---------- Portfolio /new: dock hover, click glow, satellites
+  /* ---------- Portfolio: dock hover, click glow, satellites
      (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md) ---------- */
   /* Dock hover (Dock.tsx data-hover): every item grows; "pop" (opens a new tab, desktop) also rises partly out of the
      glass, tilted 20deg; every item shows a dot travelling its outline. Keyboard focus gets the same. */
@@ -410,7 +410,7 @@
   }
 
   /* ---------- Portfolio introduction (Introduction.tsx) ---------- */
-  /* ---------- Portfolio /new loader (PageLoader.tsx): the core breathes while the satellite orbits ---------- */
+  /* ---------- Portfolio loader (PageLoader.tsx): the core breathes while the satellite orbits ---------- */
   .loader-core { transform-box: fill-box; transform-origin: center; animation: loader-core 1.4s ease-in-out infinite; }
   @media (prefers-reduced-motion: reduce) {
     .loader-core { animation-duration: 2.4s; }   /* the satellite is hidden; a slow pulse is the only motion */
@@ -443,7 +443,7 @@
   html[data-site] body { background: #fff; -webkit-font-smoothing: antialiased; }
 
   html[data-site="portfolio"] { scroll-behavior: smooth; }
-  /* /new on a fine pointer: the YOU cursor (UserCursor.tsx) replaces the system cursor, links and text included */
+  /* On a fine pointer: the YOU cursor (UserCursor.tsx) replaces the system cursor, links and text included */
   html[data-you-cursor], html[data-you-cursor] * { cursor: none !important; }
   @media (prefers-reduced-motion: reduce) {
     html[data-site="portfolio"] { scroll-behavior: auto; }

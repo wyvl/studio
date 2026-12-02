@@ -18,7 +18,7 @@ const transition = { duration: SOUND_TOGGLE.durationSec };
 // is docked at the bottom, and slides out again when it returns to the top (owner, 2026-12-01).
 // It stays hidden until the visitor's first click / tap / key press on the page (the gesture that unlocks audio;
 // owner, 2026-12-01), then slides in from the left and follows the rules above.
-// Reduced motion: MotionConfig (RedesignTop) drops the slide and keeps the fade.
+// Reduced motion: MotionConfig (PortfolioTop) drops the slide and keeps the fade.
 export default function SoundToggle({ theme, docked }: SoundToggleProps) {
   const desk = useDesk();
   const on = useSoundEnabled();

@@ -1,4 +1,4 @@
-// Portfolio dock (Figma "dock" on the redesign page). Icons are the owner's SVGs in public/portfolio/icons/.
+// Portfolio dock (Figma "dock"). Icons are the owner's SVGs in public/portfolio/icons/.
 import { SEQ_K } from "./scroll";
 
 export type DockIconSrc = `/portfolio/icons/${string}.svg`;

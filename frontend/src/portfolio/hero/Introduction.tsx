@@ -62,7 +62,7 @@ function renderLines(count: number, caret?: ReactNode): ReactNode {
 // The introduction's content (Figma `introduction`): "Hello, I'm Vivian Lee" types out (useTypewriter, owned by
 // IntroToPortfolio), then the description fades in. It sits in the intro → portfolio scene (IntroToPortfolio), which
 // pins it and owns the backgrounds. ≥1024px it is placed against the centred hero stage (--hero-s, set by HeroStage
-// on RedesignTop's wrapper); below that it is a plain column.
+// on PortfolioTop's wrapper); below that it is a plain column.
 export default function Introduction({
   headlineRef, descriptionRef, headlineX, typed, caretVisible, descriptionVisible,
 }: IntroductionProps) {

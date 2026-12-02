@@ -2,11 +2,11 @@ import { useEffect, useState, type RefObject } from "react";
 
 export type ActiveSection = "home" | "work";
 
-// Element ids. dark: the last section that continues the hero's background (the introduction on /new).
+// Element ids. dark: the last section that continues the hero's background (the introduction).
 type Sections = { home: string; work: string; dark?: string };
 
 // Dock scroll-spy. `active` is the section crossing the viewport's middle line (kept while neither does), or "work"
-// whenever workFrom(scrollY) says the page is past the start of the portfolio (/new: the folder rising, above #work)
+// whenever workFrom(scrollY) says the page is past the start of the portfolio (the folder rising, above #work)
 // (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §4);
 // `underDock` is true while the hero (or the `dark` section after it) still reaches under the dock's lower edge
 // (the dock scales with the window and may travel; its real rect is compared).

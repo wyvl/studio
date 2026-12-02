@@ -6,7 +6,7 @@ export type HashTargets = Record<string, () => number | null>;
 
 const WAIT_MS = 4000;   // how long to wait for a lazy target (the footer chunk, the folder's geometry) to appear
 
-// Deep links on the redesigned portfolio: /#credit, /design#portfolio, … The page's sections are laid out late (the
+// Deep links on the portfolio: /#credit, /design#portfolio, … The page's sections are laid out late (the
 // loader covers it until the hero's images decode, the footer is lazy), so the browser's own jump can't find them:
 // once `ready`, scroll there ourselves, retrying each frame until the target resolves. Also follows later hash
 // changes. A Back navigation that already restores a scroll position wins over the hash.

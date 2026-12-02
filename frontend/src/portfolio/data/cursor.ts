@@ -1,4 +1,4 @@
-// YOU cursor labels and click feedback on /new (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md).
+// YOU cursor labels and click feedback on the portfolio (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md).
 
 // What counts as actionable for the hover label and the click bob. Hidden cards (pointer-events: none) never match.
 export const ACTIONABLE = 'a[href], button:not(:disabled), [role="button"], [data-cursor-label]';

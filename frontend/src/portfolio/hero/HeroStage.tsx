@@ -53,7 +53,7 @@ function useRingTransform(ring: RingId, nx: MotionValue<number>, ny: MotionValue
   };
 }
 
-// Portfolio hero (Figma redesign: "night mode" / "day mode" at rest, "moved state" at pointer (−1, +1)).
+// Portfolio hero (Figma: "night mode" / "day mode" at rest, "moved state" at pointer (−1, +1)).
 // A 1009×668 stage (Figma "main content") scaled to fit, with layers stacked in DOM order:
 // aura → echo → far half of each ring + back dots → light spirit → sharp lockup → near half + front dots.
 // Each ring has its own depth (RING_PARALLAX), so the two slide against each other.

@@ -27,7 +27,7 @@ export default function SiteApp() {
   const route = SITE_ROUTES[path];
   switch (route.kind) {
     case "portfolio":
-      return <PortfolioPage key={path} variant={route.variant} redesign={"redesign" in route} />;
+      return <PortfolioPage key={path} variant={route.variant} />;
     case "resume":
       return <ResumePage key={path} variant={route.variant} />;
     default: {

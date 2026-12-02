@@ -58,7 +58,7 @@ function dayBackground(s: number): string {
 // Text stays readable on phones: at least `screenPx` on screen, whatever the stage scale.
 const fontPx = (gamePx: number, screenPx: number, s: number) => Math.max(gamePx, screenPx / s);
 
-// The footer on the redesigned portfolio: the "vivian" mark, the copyright, the orbit line around the dock, the CC
+// The footer on the portfolio: the "vivian" mark, the copyright, the orbit line around the dock, the CC
 // badges and licence line, and the orbit game (Figma "game 1"–"game4"). Lazy-loaded; doesn't import motion.
 export default function OrbitGame({ theme }: OrbitGameProps) {
   const reduced = useSyncExternalStore(reducedQ.subscribe, reducedQ.get);

@@ -161,12 +161,12 @@ function spaFallback(isDev: boolean): Plugin {
   }
 }
 
-// The portfolio's hero (src/portfolio/hero/RedesignTop.tsx) is a lazy chunk, so the browser would only ask for it
+// The portfolio's hero (src/portfolio/hero/PortfolioTop.tsx) is a lazy chunk, so the browser would only ask for it
 // (and the motion library it pulls in) after the entry script has downloaded and run: an extra round trip before
 // the hero, the page's LCP, can paint. This writes modulepreload links for that chunk and its imports into
 // site.html, added only on the portfolio routes so the resume pages don't download the hero. Build only: the dev
 // server serves modules unbundled.
-const HERO_ENTRY = 'src/portfolio/hero/RedesignTop.tsx'
+const HERO_ENTRY = 'src/portfolio/hero/PortfolioTop.tsx'
 
 function heroModulePreload(): Plugin {
   const chunkFiles = (bundle: OutputBundle): string[] => {

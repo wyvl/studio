@@ -1,8 +1,8 @@
-// The text below the orbit game in the redesigned portfolio's footer (OrbitGame.tsx): contact links, credits for
+// The text below the orbit game in the portfolio's footer (OrbitGame.tsx): contact links, credits for
 // third-party assets (mirrors README.md "Third-party assets") and the analytics notice.
 import { GITHUB_URL, LINKEDIN_URL } from "./dock";
 
-// /#credit and /design#credit scroll here (useHashScroll in RedesignTop)
+// /#credit and /design#credit scroll here (useHashScroll in PortfolioTop)
 export const CREDIT_ID = "credit";
 
 export type FooterLink = { label: string; href: `https://${string}` | `mailto:${string}` };

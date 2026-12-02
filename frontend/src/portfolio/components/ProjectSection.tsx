@@ -13,7 +13,7 @@ const COLLAGE =
   "max-desk:left-[calc(var(--mx)*1cqw)]! max-desk:top-[calc(var(--my)*1cqw)]! max-desk:w-[calc(var(--mw)*1cqw)]!";
 const STACKED = "max-desk:relative max-desk:top-auto! max-desk:left-auto! max-desk:w-auto!";
 
-// showSatellites: /new at ≥ 1024px; tabIndex -1 lets an "I believe" card link move focus here (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md).
+// showSatellites: at ≥ 1024px; tabIndex -1 lets an "I believe" card link move focus here (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md).
 export default function ProjectSection({ project, first, showSatellites = false }: { project: Project; first: boolean; showSatellites?: boolean }) {
   const { chips, desc } = project;
   return (

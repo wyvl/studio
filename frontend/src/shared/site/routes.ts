@@ -5,10 +5,10 @@ export type PortfolioVariant = 'developer' | 'designer';
 export type ResumeVariant = 'developer' | 'designer' | 'referee';
 
 export type SiteRoute =
-  | { kind: 'portfolio'; variant: PortfolioVariant; redesign?: true }   // redesign: hero + dock (docs/designs/2026-11-25-portfolio-hero-dock.md)
+  | { kind: 'portfolio'; variant: PortfolioVariant }
   | { kind: 'resume'; variant: ResumeVariant };
 
-export type SitePath = '/' | '/design' | '/new' | '/resume' | '/design/resume' | '/resume/referee';
+export type SitePath = '/' | '/design' | '/resume' | '/design/resume' | '/resume/referee';
 
 // The wedding apps live in the other Vite entry (app.html): linkable, never navigated in-app.
 export type AppPath = '/wedding-invitation' | '/wedding-event-app';
@@ -16,9 +16,8 @@ export type AppPath = '/wedding-invitation' | '/wedding-event-app';
 // Keep in sync with the rewrites in firebase.json — except /resume/referee, which is deliberately
 // dev-server only (no rewrite, so it 404s when deployed; see localReferences() in vite.config.ts).
 export const SITE_ROUTES = {
-  '/': { kind: 'portfolio', variant: 'developer', redesign: true },
-  '/design': { kind: 'portfolio', variant: 'designer', redesign: true },
-  '/new': { kind: 'portfolio', variant: 'developer', redesign: true },
+  '/': { kind: 'portfolio', variant: 'developer' },
+  '/design': { kind: 'portfolio', variant: 'designer' },
   '/resume': { kind: 'resume', variant: 'developer' },
   '/design/resume': { kind: 'resume', variant: 'designer' },
   '/resume/referee': { kind: 'resume', variant: 'referee' },

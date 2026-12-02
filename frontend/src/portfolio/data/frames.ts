@@ -13,7 +13,7 @@ export const IPHONE_FRAME = {
 } as const;
 
 // Browser frame from https://www.figma.com/community/file/1151134505891905844/browser-frame-mockup (credited in README.md).
-// Browser window (Figma PGBi7arDanGS3STM0EuQJO › redesign › "web browser light" 528:8542 / "web browser dark" 528:8543),
+// Browser window (Figma PGBi7arDanGS3STM0EuQJO › "web browser light" 528:8542 / "web browser dark" 528:8543),
 // 1440 × 950. Design px; the screenshot is the inner Frame (1424 wide), so Screenshot.tsx sets --wu = 1/1424 of the
 // screenshot's rendered width and every length below is × --wu.
 export const WEB_FRAME = {

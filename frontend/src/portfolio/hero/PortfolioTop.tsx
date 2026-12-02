@@ -34,7 +34,7 @@ export type BeliefRefs = {
   slot: RefObject<HTMLDivElement | null>;
 };
 
-type RedesignTopProps = { variant: PortfolioVariant; workId: string; theme: HeroTheme; belief: BeliefRefs };
+type PortfolioTopProps = { variant: PortfolioVariant; workId: string; theme: HeroTheme; belief: BeliefRefs };
 
 const HERO_ID = "top";
 const INTRO_ID = "intro";
@@ -46,7 +46,7 @@ const SAFE_VARS = {
   "--safe-left": "env(safe-area-inset-left)",
 } as CSSProperties;
 
-// While /new is mounted: content may extend under the notch (the dock and the companion keep clear of it), and
+// While the portfolio is mounted: content may extend under the notch (the dock and the companion keep clear of it), and
 // focused elements scroll clear of the bottom dock. Both are restored on unmount, so the resume pages are untouched.
 function usePageChrome() {
   useEffect(() => {
@@ -62,7 +62,7 @@ function usePageChrome() {
   }, []);
 }
 
-// In night the whole of /new is dark: near-black overscroll and dark browser chrome (scrollbar). The global
+// In night the whole portfolio is dark: near-black overscroll and dark browser chrome (scrollbar). The global
 // `only light` (site.css, site.html meta) is overridden inline and restored on day or unmount.
 function useNightChrome(theme: HeroTheme) {
   useEffect(() => {
@@ -81,11 +81,11 @@ function useNightChrome(theme: HeroTheme) {
   }, [theme]);
 }
 
-// Top of the redesigned portfolio (/ and /new): the liquid glass dock (in place of TopBar), the interactive hero pinned
+// Top of the portfolio (/ and /design): the liquid glass dock, the interactive hero pinned
 // over a scroll runway, the introduction and its scroll into the portfolio, the light spirit's companion layer and
 // the YOU cursor (docs/designs/2026-11-26-portfolio-scroll-companion.md,
 // docs/designs/2026-11-27-intro-to-portfolio-scroll-transition.md).
-export default function RedesignTop({ variant, workId, theme, belief }: RedesignTopProps) {
+export default function PortfolioTop({ variant, workId, theme, belief }: PortfolioTopProps) {
   const spirit = useLightSpiritMood();
   const reduced = useReducedMotion() ?? false;
   const youCursor = useYouCursorEnabled();

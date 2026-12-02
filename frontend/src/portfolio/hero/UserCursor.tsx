@@ -11,7 +11,7 @@ const { size, label: pill } = YOU_CURSOR;
 const TEXT = "font-sans text-[11px] leading-none font-normal tracking-normal whitespace-nowrap";
 
 // Figma `navigation 2` + `Skill Group`: the visitor's own cursor, a purple arrow with a YOU pill. It replaces the
-// system cursor everywhere on /new (html[data-you-cursor], site.css), the hand over links included (Decision 4).
+// system cursor everywhere on the portfolio (html[data-you-cursor], site.css), the hand over links included (Decision 4).
 // Mounted only for a hovering fine pointer outside forced colors (useYouCursorEnabled), and shown only while the
 // mouse is over the page. Over an actionable element the pill grows and reads that element's label
 // (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §1, §6).

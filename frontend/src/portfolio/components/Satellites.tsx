@@ -6,7 +6,7 @@ import { cx } from "../../shared/site/utils/cx";
 import useSatelliteMotion from "../hooks/useSatelliteMotion";
 import type { Satellite } from "../data/projects";
 
-// Decorative, tilted images in the margins beside a case study, /new desktop only
+// Decorative, tilted images in the margins beside a case study, desktop only
 // (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md). Each reveals on its own, once its
 // centre reaches the viewport's middle, sliding in from its side, and scrolls at its own depth
 // (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §5).

@@ -15,7 +15,7 @@ type LightSpiritProps = {
   nx: MotionValue<number>;
   ny: MotionValue<number>;
   spirit: LightSpiritMood;
-  scroll?: SpiritScroll;                  // the scroll choreography (/new); omitted, the spirit stays at rest
+  scroll?: SpiritScroll;                  // the scroll choreography (portfolio); omitted, the spirit stays at rest
   placement?: "stage" | "overlay";        // overlay: at (0, 0) in screen px, moved entirely by `scroll`
   drag?: CompanionDrag;                   // overlay only: hold & drag (useCompanionDrag)
 };

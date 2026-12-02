@@ -1,5 +1,5 @@
 // Portfolio scroll choreography (docs/designs/2026-11-26-portfolio-scroll-companion.md): the travelling dock,
-// the light-spirit companion, the YOU cursor and the introduction. Figma px from the "redesign" page frames
+// the light-spirit companion, the YOU cursor and the introduction. Figma px from the portfolio frames
 // "before scrolling", "scrolling state", "scrolled dock poisition" and "introduction"; stage px = Figma − (333, 240.31).
 import { SPIRIT_BOX } from "./hero";
 
@@ -137,7 +137,7 @@ export const WORD = {
 } as const;
 
 // Outfit, subset to the seven glyphs in "PORTFOLIO" (variable axis range, so weight 851 resolves exactly).
-// Injected by usePortfolioSequence on /new only.
+// Injected by usePortfolioSequence by the portfolio.
 export const WORD_FONT = {
   family: "Outfit",
   href: "https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&text=PORTFOLI&display=swap",
@@ -161,7 +161,7 @@ export const SEQ_COMPANION = {
 // for more than `leaveArea` screen px² (a penalty on every other spot).
 export const PHONE_COMPANION = { gap: 12, leaveArea: 4000 } as const;
 
-// Suspense fallback for RedesignTop (PortfolioPage): hero runway + intro runway. Over-reserves on phones on
+// Suspense fallback for PortfolioTop (PortfolioPage): hero runway + intro runway. Over-reserves on phones on
 // purpose; it only needs to be ≥ the real height so a Back restore isn't clamped.
-export const REDESIGN_TOP_RESERVE =
+export const PORTFOLIO_TOP_RESERVE =
   `calc(max(100dvh, 360px) + ${RUNWAY_VH * 100}svh + max(100dvh, 360px) + ${PORTFOLIO_RUNWAY_VH.desk * 100}svh)`;

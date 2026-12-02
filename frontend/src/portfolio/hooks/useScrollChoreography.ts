@@ -47,7 +47,7 @@ type Refs = {
   host: RefObject<HTMLDivElement | null>;   // carries --safe-top/right/left
 };
 
-// The only scroll → motion mapping on /new. Outputs are motion values; nothing re-renders on scroll, except
+// The only scroll → motion mapping on the portfolio. Outputs are motion values; nothing re-renders on scroll, except
 // one boolean when reduced motion snaps between its two states.
 //
 // Who owns the companion depends on where the page is:

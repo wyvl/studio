@@ -15,7 +15,7 @@ type BeliefCardsProps = { slots: BeliefSlots | null; spill: PortfolioSequence["s
 const ORDER = PROJECTS.flatMap((p) => FOLDER_CARDS.filter((c) => c.project === p.id));
 
 // The folder cards once they have landed in "I believe": real links to their case studies, portalled into #belief by
-// RedesignTop (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md). Each is drawn exactly where
+// PortfolioTop (docs/designs/2026-11-29-portfolio-folder-spill-belief-links-satellites.md). Each is drawn exactly where
 // its travelling copy (FolderAssembly) ends, and is hidden — so not focusable, clickable or announced — until then.
 export default function BeliefCards({ slots, spill }: BeliefCardsProps) {
   if (!slots) return null;

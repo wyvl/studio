@@ -4,10 +4,9 @@ import { revealAttrs, type Reveal } from "../utils/reveal";
 import { LinkTarget, type TextLinkProps } from "./SiteLink";
 
 export type PortfolioTextVariant =
-  | "hello" | "heroName" | "heroTagline" | "heroLede"
+  | "hello" | "heroName" | "heroTagline"
   | "beliefIntro" | "belief"
-  | "projectTitle" | "projectBody" | "projectRole" | "projectLabel" | "inlineLink"
-  | "footer";
+  | "projectTitle" | "projectBody" | "projectRole" | "projectLabel" | "inlineLink";
 
 export type ResumeTextVariant =
   | "resumeName" | "resumeTagline" | "resumeHeadline" | "summary"
@@ -19,7 +18,7 @@ export type ResumeTextVariant =
 
 export type TextVariant = PortfolioTextVariant | ResumeTextVariant;
 
-type TextTag = "p" | "h1" | "h2" | "span" | "small" | "div" | "li" | "footer";
+type TextTag = "p" | "h1" | "h2" | "span" | "small" | "div" | "li";
 
 type VariantSpec = { tag: TextTag; site: "portfolio" | "resume"; className: string };
 
@@ -32,7 +31,6 @@ const VARIANTS = {
   // was .hero__tagline and .hero__tagline--m on phones
   heroTagline: { tag: "p", site: "portfolio", className: "text-[length:clamp(30px,3.4vw,40px)] leading-[1.2] font-bold text-white [text-shadow:0_1px_20px_rgba(90,110,220,.25)] max-desk:text-[length:min(24px,6.2vw)] max-desk:whitespace-nowrap max-desk:text-left max-desk:[&_br]:hidden" },
   // was .hero__lede
-  heroLede: { tag: "p", site: "portfolio", className: "text-[15px] leading-[1.25] text-muted" },
   // was .belief__text small
   beliefIntro: { tag: "small", site: "portfolio", className: "block text-[14px] leading-[1.25] text-muted" },
   // was .belief__text p / b
@@ -48,8 +46,6 @@ const VARIANTS = {
   // was a bare <a> inside .role
   // the live-demo links: lighten to 80% on hover
   inlineLink: { tag: "span", site: "portfolio", className: "transition-opacity duration-200 hover:opacity-80" },
-  // was footer
-  footer: { tag: "footer", site: "portfolio", className: "text-center text-[13px] text-muted" },
 
   // was .name / .name b
   resumeName: { tag: "h1", site: "resume", className: "text-[33px] leading-[46px] font-light tracking-[0.22em] text-ink whitespace-nowrap [&_b]:font-bold [&_b]:text-ink [&_b]:mr-[.32em] phone:text-[34px] phone:leading-[44px] phone:whitespace-normal phone:[&_b]:mr-2.5" },

@@ -206,7 +206,7 @@ export default function usePortfolioSequence(refs: SequenceRefs, reduced: boolea
     let alive = true;
     document.fonts.ready.then(() => alive && measure());
 
-    // Outfit, subset to the word's glyphs, on /new only; removed on unmount (like usePageChrome). Requested once the
+    // Outfit, subset to the word's glyphs, only; removed on unmount (like usePageChrome). Requested once the
     // hero is on screen (utils/heroSettled.ts): the word is further down, and the font's two Google origins would
     // otherwise compete with the hero's first screen on a slow connection.
     const link = document.createElement("link");

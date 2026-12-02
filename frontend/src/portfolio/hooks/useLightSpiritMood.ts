@@ -56,7 +56,7 @@ function cancelTarget(c: Channel, v: number): number {
 // following the pointer; only the glance reaction makes one bigger than the other (owner, 2026-12-02).
 // Asleep: after SLEEP.idleMs with no activity it rolls SLEEP.chance every idleMs; any activity wakes it, and it
 // wakes on its own after SLEEP.maxMs.
-// Lives in RedesignTop so the dock, the hero and the companion share one mood source without a global store.
+// Lives in PortfolioTop so the dock, the hero and the companion share one mood source without a global store.
 // Reduced motion: only neutral and held, set instantly; no sleep, no breathing, no blinks; a tap is a brief squint.
 export default function useLightSpiritMood(): LightSpiritMood {
   const reduced = useReducedMotion() ?? false;

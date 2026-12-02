@@ -5,7 +5,7 @@ const REDUCED = "(prefers-reduced-motion: reduce)";
 const fitScale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--s")) || 1;
 
 // A case-study satellite's reveal and depth (docs/designs/2026-12-01-portfolio-cursor-dock-hover-satellite-reveal.md §5).
-// Plain DOM, no motion library: satellites live in the always-loaded portfolio bundle, motion only in /new's lazy chunk.
+// Plain DOM, no motion library: satellites live in the always-loaded portfolio bundle, motion only in the hero's lazy chunk.
 // - shown: true once the element's centre has reached the viewport's middle (it stays revealed).
 // - parallax: writes `translate: 0 <y>px` to the element, y = (viewport centre − its laid-out centre) × factor × depth,
 //   clamped to ±max canvas px (screen px ÷ the canvas zoom --s). 0 when centred, i.e. where it reveals. The centre is

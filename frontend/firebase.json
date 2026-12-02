@@ -151,10 +151,6 @@
         "destination": "/site.html"
       },
       {
-        "source": "/new",
-        "destination": "/site.html"
-      },
-      {
         "source": "/resume",
         "destination": "/site.html"
       },
