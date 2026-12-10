@@ -12,7 +12,6 @@ import Dock from "../components/Dock";
 import SoundToggle from "../components/SoundToggle";
 import useActiveSection from "../hooks/useActiveSection";
 import useClickFeedback from "../hooks/useClickFeedback";
-import useCompanionDrag from "../hooks/useCompanionDrag";
 import { DOCK_WORK_FROM_PP } from "../data/dock";
 import useHashScroll, { elementTop } from "../hooks/useHashScroll";
 import useHeroAutoScroll from "../hooks/useHeroAutoScroll";
@@ -22,10 +21,10 @@ import useImagesReady from "../hooks/useImagesReady";
 import { HERO_PRELOAD, PRELOAD_TIMEOUT_MS } from "../data/preload";
 import type { HeroTheme } from "../hooks/useHeroTheme";
 import useLightSpiritMood from "../hooks/useLightSpiritMood";
+import useOrbOverlay from "../hooks/useOrbOverlay";
 import usePortfolioSequence from "../hooks/usePortfolioSequence";
 import useScrollChoreography from "../hooks/useScrollChoreography";
 import useSoundUnlock from "../hooks/useSoundUnlock";
-import { playSound } from "../utils/sound";
 import { CREDIT_ID } from "../data/footer";
 import { useYouCursorEnabled } from "../hooks/useYouCursor";
 import type { PortfolioVariant } from "../../shared/site/routes";
@@ -121,12 +120,17 @@ export default function PortfolioTop({ variant, workId, theme, belief }: Portfol
   const glowRef = useRef<HTMLDivElement>(null);
   useClickFeedback(glowRef, reduced, youCursor);
   const motionValues = useScrollChoreography(refs, reduced, seq);
-  // a tap on the companion plays its next reaction (docs/designs/2026-12-02-portfolio-orbit-name-label-companion-taps.md §2c)
-  const { tap } = spirit;
-  const onCompanionTap = useCallback(() => {
-    if (tap()) playSound("spiritTap");
-  }, [tap]);
-  const drag = useCompanionDrag(spirit, reduced, motionValues.overlay.visibility, onCompanionTap);
+  // the companion: the orb-companion package's orb, placed by the choreography; it plays its own reactions on a tap
+  // (docs/designs/2026-12-07-portfolio-companion-orb-companion-package.md)
+  const companionRef = useRef<HTMLDivElement>(null);
+  const orb = useOrbOverlay(companionRef, motionValues.overlay, motionValues.dockOpacity);
+  // the dock's engage squints both: the hero spirit and the companion have their own moods
+  const { engage } = spirit;
+  const { smile } = orb;
+  const onEngage = useCallback(() => {
+    engage();
+    smile();
+  }, [engage, smile]);
   usePageChrome();
   useSoundUnlock();
   useNightChrome(theme);
@@ -169,7 +173,7 @@ export default function PortfolioTop({ variant, workId, theme, belief }: Portfol
           variant={variant}
           theme={theme}
           active={active}
-          onEngage={spirit.engage}
+          onEngage={onEngage}
           y={motionValues.dockY}
           opacity={motionValues.dockOpacity}
           scrollTo={{ work: seq.folderScrollY }}
@@ -189,7 +193,7 @@ export default function PortfolioTop({ variant, workId, theme, belief }: Portfol
         <IntroToPortfolio theme={theme} ready={motionValues.introReady} reduced={reduced} refs={seqRefs} seq={seq} />
         <PageLoader theme={theme} done={imagesReady} />
         {youCursor && <ClickGlowLayer ref={glowRef} theme={theme} />}
-        <Companion spirit={spirit} overlay={motionValues.overlay} drag={drag} />
+        <Companion ref={companionRef} />
         <SoundToggle theme={theme} docked={motionValues.docked} />
         {youCursor && <UserCursor reduced={reduced} />}
         {slot && createPortal(<BeliefCards slots={seq.slots} spill={seq.spill} />, slot)}

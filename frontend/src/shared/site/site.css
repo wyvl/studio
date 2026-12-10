@@ -445,6 +445,8 @@
   html[data-site="portfolio"] { scroll-behavior: smooth; }
   /* On a fine pointer: the YOU cursor (UserCursor.tsx) replaces the system cursor, links and text included */
   html[data-you-cursor], html[data-you-cursor] * { cursor: none !important; }
+  /* the companion (orb-companion) is in a shadow root the rule above can't reach: it reads its cursor from these */
+  html[data-you-cursor] { --orb-cursor: none; --orb-cursor-held: none; --orb-cursor-tap: none; }
   @media (prefers-reduced-motion: reduce) {
     html[data-site="portfolio"] { scroll-behavior: auto; }
   }

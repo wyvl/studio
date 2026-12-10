@@ -13,7 +13,8 @@
     "deploy": "firebase deploy --project wyvlvivian",
     "login": "firebase login",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:parity": "node scripts/parity.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -21,6 +22,7 @@
     "heic-to": "^1.5.2",
     "lucide-react": "^0.540.0",
     "motion": "^12.23.12",
+    "orb-companion": "file:vendor/orb-companion-0.2.0.tgz",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-easy-crop": "^6.2.3",
@@ -28,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.0",

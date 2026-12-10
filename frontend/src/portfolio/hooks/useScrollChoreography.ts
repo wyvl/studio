@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { animate, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "motion/react";
-import { POINTER, SEQ_COMPANION, SEQ_K, SPIRIT_REST } from "../data/scroll";
+import { POINTER, SEQ_COMPANION, SEQ_K } from "../data/scroll";
 import { arc, centre, easeInOut, guideBox, lerp, lerpAngle, type Geom, type Point } from "../utils/choreographyMath";
 import { companionAt, type SceneGeom } from "../utils/introSequence";
 import {
@@ -19,6 +19,12 @@ export type SpiritScroll = {
   depthWeight: MotionValue<number>;
   visibility: MotionValue<string>;
   opacity: MotionValue<number>;
+};
+
+// The companion's frame: where the orb-companion overlay is (its centre, viewport px) and how wide, and whether it shows.
+export type OverlayScroll = {
+  frame: MotionValue<{ c: Point; w: number } | null>;
+  visibility: MotionValue<string>;
 };
 
 export type PointerBox = {
@@ -360,20 +366,14 @@ export default function useScrollChoreography(refs: Refs, reduced: boolean, seq:
       }),
       opacity: fade,
     } satisfies SpiritScroll,
+    // the companion (useOrbOverlay): its centre and width in screen px, set on the orb every frame
     overlay: {
-      shift: {
-        x: useTransform(companionFrame, (cf) => (cf ? cf.c.x - SPIRIT_REST.width / 2 : 0)),
-        y: useTransform(companionFrame, (cf) => (cf ? cf.c.y - SPIRIT_REST.height / 2 : 0)),
-      },
-      boxScale: useTransform(companionFrame, (cf) => (cf ? cf.w / SPIRIT_REST.width : 1)),
-      parallaxWeight: useMotionValue(0),
-      depthWeight: useMotionValue(0),
+      frame: useTransform(companionFrame, (cf) => (cf ? { c: cf.c, w: cf.w } : null)),
       visibility: useTransform((): string => {
         const f = frame.get();
         return f && (!f.spirit.inStage || handoff.get() < 1) ? "visible" : "hidden";
       }),
-      opacity: fade,
-    } satisfies SpiritScroll,
+    } satisfies OverlayScroll,
     pointer: {
       x: useTransform(companionFrame, (cf) => (cf ? cf.pointer.x : 0)),
       y: useTransform(companionFrame, (cf) => (cf ? cf.pointer.y : 0)),
