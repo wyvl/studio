@@ -58,6 +58,8 @@ node_modules/
 
 # Output of 'npm pack'
 *.tgz
+# the vendored orb-companion package is a dependency (package.json "file:vendor/…"), so it is committed
+!vendor/*.tgz
 
 # Yarn Integrity file
 .yarn-integrity
@@ -67,3 +69,7 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# parity test output (npm run test:parity)
+e2e/.results
+e2e/.report

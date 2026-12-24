@@ -25,8 +25,7 @@ function eyeCorners(scales: readonly [Scale, Scale]): (readonly [number, number]
 }
 
 // Corners of both eyes at their largest while the gaze can move (GAZE_EYE_ROOM, asleep's wide dashes), in
-// SPIRIT_BOX px: these must stay inside the orb. Held eyes don't move (the gaze is centred), so they don't count.
-// Reactions check their own, larger eyes with eyesFit.
+// SPIRIT_BOX px: these must stay inside the orb.
 const largest = (id: "l" | "r"): Scale => ({
   sx: Math.max(GAZE_EYE_ROOM.sx, EXPRESSIONS.asleep[id].sx),
   sy: Math.max(GAZE_EYE_ROOM.sy, EXPRESSIONS.asleep[id].sy),
@@ -53,19 +52,4 @@ export function maxTravel(ux: number, uy: number): number {
     else hi = mid;
   }
   return lo;
-}
-
-// A gaze in units of maximum travel ((0, 0) centred, |g| ≤ 1) as an offset in SPIRIT_BOX px.
-export function gazeOffset(gx: number, gy: number): { x: number; y: number } {
-  const len = Math.hypot(gx, gy);
-  if (!len) return { x: 0, y: 0 };
-  const ux = gx / len;
-  const uy = gy / len;
-  const travel = maxTravel(ux, uy) * Math.min(1, len);
-  return { x: ux * travel, y: uy * travel };
-}
-
-// Do eyes at these scales, moved by `gaze` SPIRIT_BOX px, stay inside the orb?
-export function eyesFit(l: Scale, r: Scale, gaze: { x: number; y: number }): boolean {
-  return eyeCorners([l, r]).every(([x, y]) => insideOrb(x + gaze.x, y + gaze.y));
 }
